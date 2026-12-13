@@ -1,0 +1,226 @@
+# Powerlifting-logg
+
+En träningslogg för styrkelyft som körs som webbapp (PWA) i mobilen. Den fungerar
+offline, och all data sparas lokalt på telefonen. Det finns ingen inloggning, ingen
+server och ingen spårning.
+
+- Fungerar på iPhone och Android, och i datorns webbläsare.
+- Läggs till på hemskärmen och öppnas då i helskärm som en vanlig app.
+- Kräver inget Apple Developer-konto och har ingen utgångstid.
+
+**Status:** Fas 1 (MVP) är klar: övningar, pass, snabb setinmatning, historik och
+export/import. Fas 2 (program) och fas 3 (analys) är inte byggda än.
+
+---
+
+## Innehåll
+
+1. [Köra appen under utveckling](#1-köra-appen-under-utveckling)
+2. [Publicera på GitHub Pages](#2-publicera-på-github-pages)
+3. [Installera på iPhone](#3-installera-på-iphone)
+4. [Installera på Android](#4-installera-på-android)
+5. [Flytta data mellan telefoner (export/import)](#5-flytta-data-mellan-telefoner-exportimport)
+6. [Viktigt om din data](#6-viktigt-om-din-data)
+7. [För utvecklaren: struktur, tester och migreringar](#7-för-utvecklaren)
+
+---
+
+## 1. Köra appen under utveckling
+
+Du behöver [Node.js](https://nodejs.org/) version 22 eller senare (LTS-versionen rekommenderas).
+
+```bash
+npm install
+npm run dev
+```
+
+Öppna sedan <http://localhost:5173> i datorns webbläsare. Ändringar i koden syns direkt.
+
+### Testa på iPhonen under utveckling
+
+1. Datorn och telefonen ska vara på samma wifi.
+2. Starta servern så att den syns på nätverket:
+   ```bash
+   npm run dev -- --host
+   ```
+3. Terminalen visar en adress, till exempel `http://192.168.1.23:5173`. Öppna den i Safari på telefonen.
+   Om Windows frågar om brandväggen, tillåt åtkomst för privata nätverk.
+
+Det här är bara till för att testa. Data som du loggar via datorns adress hamnar på en
+annan "plats" än den publicerade appen och följer inte med dit. Offline-läget fungerar
+inte heller över `http://` med IP-adress. Använd den publicerade versionen (avsnitt 2)
+för riktig träning.
+
+### Kommandon
+
+| Kommando | Vad det gör |
+|---|---|
+| `npm run dev` | Startar utvecklingsservern |
+| `npm test` | Kör enhetstesterna (Vitest) |
+| `npm run typecheck` | Kontrollerar typerna (`tsc --noEmit`) |
+| `npm run lint` | Kör ESLint |
+| `npm run build` | Typkontroll och produktionsbygge till `dist/` |
+| `npm run preview` | Kör det färdiga bygget lokalt |
+| `npm run icons` | Skapar om appikonerna i `public/` |
+
+---
+
+## 2. Publicera på GitHub Pages
+
+Det är gratis. Med ett gratiskonto måste repot vara **publikt**. Koden syns då för alla,
+men din träningsdata gör det inte, eftersom den bara finns i din telefon.
+
+### Första gången
+
+1. Skapa ett konto på <https://github.com> om du inte har ett.
+2. Skapa ett nytt, publikt repository som heter `powerlifting-logg`. Lägg inte till någon README.
+3. Kör i projektmappen och byt `<användarnamn>` mot ditt GitHub-namn:
+   ```bash
+   git init
+   git add .
+   git commit -m "Fas 1: MVP"
+   git branch -M main
+   git remote add origin https://github.com/<användarnamn>/powerlifting-logg.git
+   git push -u origin main
+   ```
+4. På GitHub: gå till **Settings → Pages** och välj **GitHub Actions** under *Build and deployment → Source*.
+5. Gå till fliken **Actions** och vänta tills körningen "Publicera på GitHub Pages" är grön.
+   Om den hann starta innan du gjorde steg 4 kan du köra om den.
+
+Appen ligger nu på:
+
+```
+https://<användarnamn>.github.io/powerlifting-logg/
+```
+
+### Uppdateringar
+
+Varje gång du gör `git push` till `main` bygger och publicerar GitHub appen automatiskt.
+Innan något publiceras körs lint och tester. Om något går sönder publiceras ingenting.
+
+Telefonen hämtar den nya versionen i bakgrunden nästa gång appen öppnas. Ibland behöver
+du stänga och öppna appen en gång till innan ändringen syns.
+
+---
+
+## 3. Installera på iPhone
+
+1. Öppna `https://<användarnamn>.github.io/powerlifting-logg/` i **Safari**.
+2. Tryck på **Dela** (fyrkanten med pil uppåt).
+3. Välj **Lägg till på hemskärmen** och tryck **Lägg till**.
+4. Öppna appen via ikonen på hemskärmen, inte via Safari. Då körs den i helskärm,
+   fungerar offline och får behålla sin data.
+
+## 4. Installera på Android
+
+1. Öppna samma adress i **Chrome**.
+2. Tryck på **⋮** och välj **Installera app** (eller **Lägg till på startskärmen**).
+3. Öppna appen via ikonen.
+
+---
+
+## 5. Flytta data mellan telefoner (export/import)
+
+Exportfilen är en vanlig JSON-fil som fungerar på alla plattformar. Du kan exportera från
+iPhone och importera på Android, eller tvärtom.
+
+**På den gamla telefonen:**
+
+1. Öppna appen och välj **Mer → Export och import**.
+2. Tryck **Dela / spara i Filer** och spara filen där du kommer åt den från den nya
+   telefonen, till exempel iCloud Drive, Google Drive, mejl eller AirDrop.
+
+**På den nya telefonen:**
+
+1. Installera appen enligt avsnitt 3 eller 4.
+2. Gå till **Mer → Export och import → Välj fil…** och välj exportfilen.
+3. Appen kontrollerar filen och visar vad den innehåller. Tryck **Ersätt all data med filen**.
+
+Vid import ersätts **all** data i appen med filens innehåll. Innan dess sparas
+automatiskt en säkerhetskopia av den data som fanns. De fem senaste kopiorna finns under
+*Automatiska säkerhetskopior* och kan återställas eller sparas som fil.
+
+Filer som inte är giltiga exportfiler avvisas innan något skrivs till databasen.
+Det gäller också filer som är trasiga eller kommer från en nyare version av appen.
+
+---
+
+## 6. Viktigt om din data
+
+- **Datan finns bara på telefonen.** Exportera regelbundet som säkerhetskopia, till exempel en gång i veckan.
+- **Raderar du appikonen på iPhone raderas datan också.** Exportera först.
+- **Datan hör till webbadressen.** Byter du namn på repot eller GitHub-konto, så att
+  adressen ändras, följer datan inte med. Exportera från den gamla adressen och importera på den nya.
+- Appen ber webbläsaren om *beständig lagring*, så att datan inte rensas vid platsbrist.
+  Status syns under **Mer → Inställningar**. Appar som ligger på hemskärmen rensas inte
+  automatiskt av iOS.
+
+---
+
+## 7. För utvecklaren
+
+### Teknik
+
+- **React + TypeScript** (strict) och **Vite**
+- **React Router**, med hash-routing (`#/historik`) så att appen fungerar på GitHub Pages utan serverinställningar
+- **Dexie** för den lokala databasen (IndexedDB), med versionerade migreringar
+- **Zod** för validering av importerade filer. Datamodellens typer härleds också från Zod-schemana
+- **vite-plugin-pwa** för offline och hemskärm
+- **Vitest** för tester och **ESLint** för kodkontroll
+
+### Struktur
+
+```
+src/
+  main.tsx              Startpunkt och alla routes
+  domain/               Ren logik utan React och utan databas, med tester (*.test.ts)
+    schemas.ts          Datamodellen (Zod) – här börjar du om du vill förstå datan
+    types.ts            Typer härledda från schemana
+    intensity.ts        RPE ↔ RIR
+    volume.ts           Volymberäkning
+    exportFormat.ts     Exportformatet: skapa, läsa, validera, versionera
+    exercises.ts        Kategorier, sortering, förinstallerade övningar
+    format.ts           Svensk formatering av tal, datum och tider
+  db/
+    db.ts               Databasschema och migreringar (Dexie)
+    repositories/       All läsning/skrivning: workouts, exercises, settings, data
+  components/           Återanvändbara komponenter (stegare, setrad, bottenark …)
+  pages/                En fil per skärm
+  hooks/                Små React-hooks
+  styles/global.css     All CSS (mörkt tema som standard)
+```
+
+**Princip:** Databasen är "source of truth". Skärmarna läser via `useLiveQuery` och
+uppdateras automatiskt. Varje tryck skrivs direkt till databasen. Därför försvinner ett
+pågående pass aldrig, inte ens om appen stängs eller kraschar.
+
+### Datamodell i korthet
+
+| Tabell | Innehåll |
+|---|---|
+| `exercises` | Övningar (namn, kategori, anteckning) |
+| `workouts` | Pass (start, slut, anteckningar, kroppsvikt). Saknas `endedAt` pågår passet |
+| `workoutExercises` | Övningar i ett pass, i ordning |
+| `sets` | Vikt, reps, RPE/RIR som du angav det, normaliserat RPE, "räknas i volym", avbockad |
+| `programs`, `programDays`, `plannedExercises`, `plannedSetGroups` | Träningsprogram (fas 2) |
+| `settings` | Inställningar |
+| `backups` | Automatiska säkerhetskopior (ingår inte i exporten) |
+
+### Ändra databasschemat (migreringar)
+
+Ändra **aldrig** en befintlig `this.version(...)` i `src/db/db.ts`. Lägg i stället till
+en ny version. Exempel finns i kommentaren i filen. Dexie kör uppgraderingen
+automatiskt när appen öppnas, och befintlig data följer med.
+
+Nya **inställningar** behöver ingen migrering. Ge fältet ett standardvärde i
+`appSettingsSchema`, så fylls det i automatiskt.
+
+### Ändra exportformatet
+
+Om exportformatet ändras:
+
+1. Öka `CURRENT_EXPORT_VERSION` i `src/domain/exportFormat.ts`.
+2. Lägg till en uppgraderingsfunktion i `UPGRADES`.
+
+Då kan gamla exportfiler fortfarande importeras. Testerna i `exportFormat.test.ts`
+kontrollerar att export följt av import ger exakt samma data.

@@ -1,0 +1,177 @@
+/**
+ * Redigering av ett pass: övningskort med set. Används både för det pågående
+ * passet och när ett gammalt pass redigeras i historiken.
+ */
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import {
+  addSet,
+  getLastPerformance,
+  moveWorkoutExercise,
+  removeWorkoutExercise,
+  toggleSetCompleted,
+  updateWorkoutExerciseNotes,
+  type WorkoutDetail,
+  type WorkoutExerciseDetail,
+} from '../db/repositories/workouts';
+import { formatDate } from '../domain/format';
+import { summarizeSets } from '../domain/setFormat';
+import { Dialog } from './Overlays';
+import { SetEditorSheet } from './SetEditorSheet';
+import { SetRow } from './SetRow';
+
+interface Props {
+  detail: WorkoutDetail;
+}
+
+export function WorkoutEditor({ detail }: Props) {
+  const navigate = useNavigate();
+  const [editingSetId, setEditingSetId] = useState<string | null>(null);
+
+  // Leta upp setet som är öppet i bottenarket (läses färskt från databasen).
+  let editing: { set: WorkoutExerciseDetail['sets'][number]; index: number; name: string } | undefined;
+  for (const ex of detail.exercises) {
+    const index = ex.sets.findIndex((s) => s.id === editingSetId);
+    const set = ex.sets[index];
+    if (set) editing = { set, index, name: ex.exercise?.name ?? 'Övning' };
+  }
+
+  return (
+    <div className="stack">
+      {detail.exercises.length === 0 && (
+        <div className="card empty">Inga övningar än. Lägg till din första övning nedan.</div>
+      )}
+      {detail.exercises.map((ex, i) => (
+        <ExerciseCard
+          key={ex.workoutExercise.id}
+          detail={ex}
+          workoutId={detail.workout.id}
+          isFirst={i === 0}
+          isLast={i === detail.exercises.length - 1}
+          onOpenSet={setEditingSetId}
+        />
+      ))}
+      <button
+        type="button"
+        className="btn big block primary"
+        onClick={() => void navigate(`/pass/${detail.workout.id}/ovning`)}
+      >
+        + Lägg till övning
+      </button>
+
+      <SetEditorSheet
+        set={editing?.set}
+        setNumber={(editing?.index ?? 0) + 1}
+        exerciseName={editing?.name ?? ''}
+        onClose={() => setEditingSetId(null)}
+      />
+    </div>
+  );
+}
+
+interface CardProps {
+  detail: WorkoutExerciseDetail;
+  workoutId: string;
+  isFirst: boolean;
+  isLast: boolean;
+  onOpenSet: (setId: string) => void;
+}
+
+function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet }: CardProps) {
+  const { workoutExercise: we, exercise, sets } = detail;
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(Boolean(we.notes));
+  const [notes, setNotes] = useState(we.notes ?? '');
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  const last = useLiveQuery(() => getLastPerformance(we.exerciseId, workoutId), [we.exerciseId, workoutId]);
+
+  return (
+    <section className="card exercise-card">
+      <div className="exercise-card-header">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h2>{exercise?.name ?? 'Okänd övning'}</h2>
+          {last && (
+            <div className="last">
+              Förra ({formatDate(last.workout.startedAt)}): {summarizeSets(last.sets)}
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Fler val för övningen"
+          aria-expanded={toolsOpen}
+          onClick={() => setToolsOpen((o) => !o)}
+        >
+          ⋯
+        </button>
+      </div>
+
+      {toolsOpen && (
+        <div className="exercise-tools">
+          <button type="button" className="btn small" disabled={isFirst} onClick={() => void moveWorkoutExercise(we.id, -1)}>
+            ↑ Upp
+          </button>
+          <button type="button" className="btn small" disabled={isLast} onClick={() => void moveWorkoutExercise(we.id, 1)}>
+            ↓ Ned
+          </button>
+          <button type="button" className="btn small" onClick={() => setNotesOpen((o) => !o)}>
+            Anteckning
+          </button>
+          <button type="button" className="btn small danger" onClick={() => setConfirmRemove(true)}>
+            Ta bort övning
+          </button>
+        </div>
+      )}
+
+      {notesOpen && (
+        <textarea
+          className="input"
+          style={{ minHeight: 60, marginBottom: 8 }}
+          placeholder="Anteckning för övningen"
+          value={notes}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            void updateWorkoutExerciseNotes(we.id, e.target.value);
+          }}
+        />
+      )}
+
+      <div className="set-list">
+        {sets.map((set, index) => (
+          <SetRow
+            key={set.id}
+            index={index}
+            set={set}
+            onOpen={() => onOpenSet(set.id)}
+            onToggle={() => void toggleSetCompleted(set.id)}
+          />
+        ))}
+      </div>
+      {/* Nya set kopierar föregående. Oftast stämmer det och det räcker att
+          bocka av – tryck på raden om något ska ändras. */}
+      <button type="button" className="btn block add-set-btn" onClick={() => void addSet(we.id)}>
+        + Set {sets.length > 0 && <span className="muted small">(kopierar föregående)</span>}
+      </button>
+
+      <Dialog
+        open={confirmRemove}
+        title="Ta bort övningen?"
+        message={`${exercise?.name ?? 'Övningen'} och dess ${sets.length} set tas bort från passet.`}
+        onClose={() => setConfirmRemove(false)}
+        actions={[
+          {
+            label: 'Ta bort',
+            variant: 'danger',
+            onClick: () => {
+              setConfirmRemove(false);
+              void removeWorkoutExercise(we.id);
+            },
+          },
+        ]}
+      />
+    </section>
+  );
+}
