@@ -10,6 +10,7 @@ import { exportAllAsJson, importExportFile } from '../db/repositories/data';
 import { db } from '../db/db';
 import { parseExportFile, summarizeExport, type ExportFile } from '../domain/exportFormat';
 import { formatDate, formatTime, toIsoDate } from '../domain/format';
+import { exportSetsCsv } from '../db/repositories/analysis';
 import { canShareFiles, downloadTextFile, shareTextFile } from '../utils/saveFile';
 
 type Pending = { file: ExportFile; source: string };
@@ -18,6 +19,7 @@ export function DataPage() {
   // Exporten förbereds i förväg: delningsmenyn på iPhone måste öppnas direkt
   // när knappen trycks, utan att vänta på databasen först.
   const json = useLiveQuery(exportAllAsJson);
+  const csv = useLiveQuery(exportSetsCsv);
   const backups = useLiveQuery(() => db.backups.orderBy('createdAt').reverse().toArray());
   const fileInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -37,6 +39,20 @@ export function DataPage() {
       return;
     }
     const result = await shareTextFile(filename, json);
+    if (result === 'downloaded') setMessage('Filen laddades ned.');
+  };
+
+  /** CSV för Excel: BOM först så att å, ä och ö visas rätt. */
+  const onExportCsv = async (mode: 'share' | 'download') => {
+    if (!csv) return;
+    setMessage(null);
+    const filename = `powerlifting-logg-set-${toIsoDate(Date.now())}.csv`;
+    const text = '\uFEFF' + csv;
+    if (mode === 'download') {
+      downloadTextFile(filename, text, 'text/csv');
+      return;
+    }
+    const result = await shareTextFile(filename, text, 'text/csv');
     if (result === 'downloaded') setMessage('Filen laddades ned.');
   };
 
@@ -114,6 +130,22 @@ export function DataPage() {
             onClick={() => void onExport('download')}
           >
             Ladda ned fil
+          </button>
+        </div>
+
+        <div className="section-title">Exportera set som CSV</div>
+        <div className="card stack">
+          <p style={{ margin: 0 }}>
+            Alla set som en tabell för Excel eller Google Kalkylark: datum, övning, vikt, reps, RPE/RIR, e1RM och plan.
+            CSV-filen kan <strong>inte</strong> importeras tillbaka – använd JSON-exporten som säkerhetskopia.
+          </p>
+          {shareable && (
+            <button type="button" className="btn block" disabled={!csv} onClick={() => void onExportCsv('share')}>
+              Dela CSV
+            </button>
+          )}
+          <button type="button" className="btn block" disabled={!csv} onClick={() => void onExportCsv('download')}>
+            Ladda ned CSV
           </button>
         </div>
 

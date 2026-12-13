@@ -13,17 +13,6 @@ export function ProgramPlaceholderPage() {
   );
 }
 
-export function AnalysisPlaceholderPage() {
-  return (
-    <>
-      <PageHeader title="Analys" large />
-      <div className="card empty">
-        Analys kommer i fas 3: e1RM, grafer över tid, personliga rekord, skivkalkylator och CSV-export.
-      </div>
-    </>
-  );
-}
-
 export function NotFoundPage() {
   return (
     <>

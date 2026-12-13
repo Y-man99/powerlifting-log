@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { Dialog, Sheet } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
+import { ReorderSheet } from '../components/ReorderSheet';
 import { SetGroupSheet } from '../components/SetGroupSheet';
 import {
   addSetGroup,
@@ -40,7 +41,7 @@ interface ViewProps {
   day: ProgramDayDetail;
 }
 
-type Panel = 'copy' | 'delete' | 'busy' | null;
+type Panel = 'copy' | 'delete' | 'busy' | 'reorder' | null;
 
 function DayView({ program: detail, day }: ViewProps) {
   const { doneWorkouts } = day;
@@ -150,6 +151,12 @@ function DayView({ program: detail, day }: ViewProps) {
         </button>
       </div>
 
+      <ReorderSheet
+        open={panel === 'reorder'}
+        items={day.exercises.map((ex) => ({ id: ex.plannedExercise.id, name: ex.exercise?.name ?? 'Okänd övning' }))}
+        onMove={(id, dir) => void movePlannedExercise(id, dir)}
+        onClose={() => setPanel(null)}
+      />
       <SetGroupSheet
         group={editing?.group}
         isFirst={editing?.isFirst ?? true}

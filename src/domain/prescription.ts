@@ -26,11 +26,19 @@ export function formatLoad(load: PlannedLoad): string {
   }
 }
 
-/** "3 × 5 @ RPE 8 · 100 kg" */
+/** "8" eller "8–10". */
+export function formatRange(min: number, max: number | undefined): string {
+  return max !== undefined && max > min ? `${min}–${max}` : `${min}`;
+}
+
+/** "3 × 5 @ RPE 8 · 100 kg" eller "3–4 × 8–10 @ RPE 8" */
 export function formatSetGroup(
-  group: Pick<PlannedSetGroup, 'setCount' | 'reps' | 'intensityKind' | 'intensityValue' | 'load'>,
+  group: Pick<
+    PlannedSetGroup,
+    'setCount' | 'setCountMax' | 'reps' | 'repsMax' | 'intensityKind' | 'intensityValue' | 'load'
+  >,
 ): string {
-  const parts = [`${group.setCount} × ${group.reps}`];
+  const parts = [`${formatRange(group.setCount, group.setCountMax)} × ${formatRange(group.reps, group.repsMax)}`];
   if (group.intensityKind !== undefined && group.intensityValue !== undefined) {
     parts[0] += ` @ ${formatIntensity(group.intensityKind, group.intensityValue)}`;
   }
@@ -42,7 +50,7 @@ export function formatSetGroup(
 /** Kort beskrivning av planen för ett enskilt set: "5 @ RPE 8 · 80 %". */
 export function formatPlannedSnapshot(p: PlannedSnapshot): string {
   const parts: string[] = [];
-  let head = p.reps !== undefined ? `${p.reps}` : '';
+  let head = p.reps !== undefined ? formatRange(p.reps, p.repsMax) : '';
   if (p.intensityKind !== undefined && p.intensityValue !== undefined) {
     head += `${head ? ' ' : ''}@ ${formatIntensity(p.intensityKind, p.intensityValue)}`;
   }
@@ -71,6 +79,9 @@ export type ExpandedSet = Pick<WorkoutSet, 'weightKg' | 'reps' | 'intensityKind'
 /**
  * Gör om planens grupper till enskilda set. Varje set får en kopia av planen
  * (`planned`) och samma värden ifyllda som förslag.
+ *
+ * Intervall: vid 3–4 set skapas 3 set (lägg till det fjärde med "+ Set" om
+ * du orkar), och vid 8–10 reps föreslås 8 reps.
  */
 export function expandSetGroups(groups: readonly PlannedSetGroup[]): ExpandedSet[] {
   const sorted = [...groups].sort((a, b) => a.position - b.position);
@@ -79,6 +90,7 @@ export function expandSetGroups(groups: readonly PlannedSetGroup[]): ExpandedSet
     const planned = compact<PlannedSnapshot>({
       group: groupIndex,
       reps: g.reps,
+      repsMax: g.repsMax,
       weightKg: g.load.kind === 'kg' ? g.load.value : undefined,
       percent: g.load.kind === 'percent' ? g.load.value : undefined,
       relativePercent: g.load.kind === 'relative' ? g.load.value : undefined,
@@ -142,4 +154,29 @@ export function recomputeRelativeWeights(
     }
   }
   return changes;
+}
+
+export interface Range {
+  min: number;
+  /** Saknas = inget intervall, bara `min`. */
+  max?: number;
+}
+
+/**
+ * Ändrar ena änden av ett intervall och håller det giltigt (minst 1, och
+ * max alltid större än min). Höjs min förbi max flyttas max med.
+ */
+export function adjustRange(range: Range, end: 'min' | 'max', delta: number): Range {
+  if (end === 'min') {
+    const min = Math.max(1, range.min + delta);
+    if (range.max === undefined) return { min };
+    return { min, max: Math.max(range.max, min + 1) };
+  }
+  if (range.max === undefined) return { min: range.min };
+  return { min: range.min, max: Math.max(range.min + 1, range.max + delta) };
+}
+
+/** Slår på intervall (8 → 8–10) eller av (8–10 → 8). */
+export function toggleRange(range: Range, width: number): Range {
+  return range.max === undefined ? { min: range.min, max: range.min + Math.max(1, width) } : { min: range.min };
 }

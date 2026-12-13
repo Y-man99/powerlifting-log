@@ -8,8 +8,8 @@ server och ingen spårning.
 - Läggs till på hemskärmen och öppnas då i helskärm som en vanlig app.
 - Kräver inget Apple Developer-konto och har ingen utgångstid.
 
-**Status:** Fas 1 (MVP) och fas 2 (program) är klara: övningar, pass, snabb setinmatning,
-historik, export/import och träningsprogram. Fas 3 (analys) är inte byggd än.
+**Status:** Fas 1–3 är klara: övningar, pass, snabb setinmatning, historik,
+export/import, träningsprogram och analys (e1RM, grafer, personliga rekord och CSV-export).
 
 ---
 
@@ -21,6 +21,8 @@ historik, export/import och träningsprogram. Fas 3 (analys) är inte byggd än.
 4. [Installera på Android](#4-installera-på-android)
 5. [Flytta data mellan telefoner (export/import)](#5-flytta-data-mellan-telefoner-exportimport)
    - [Träningsprogram](#träningsprogram)
+   - [Analys](#analys)
+   - [CSV till Excel](#csv-till-excel)
 6. [Viktigt om din data](#6-viktigt-om-din-data)
 7. [För utvecklaren: struktur, tester och migreringar](#7-för-utvecklaren)
 
@@ -155,6 +157,9 @@ hamnar varje dag på nästa datum. Bara ett program kan vara aktivt åt gången.
 2. Tryck på en dag och lägg till övningar. Varje övning har en eller flera rader, till
    exempel `1 × 1 @ RPE 8` och sedan `4 × 4 · −10 %`. Vikten kan vara tom, fast (kg),
    en procentsats (du bestämmer själv vad den är procent av) eller relativ till raden ovanför.
+   Antal set och reps kan vara ett intervall: kryssa i **Intervall** för t.ex. `3–4 × 8–10`.
+   När passet startar skapas det lägre antalet set (lägg till fler med **+ Set**) och det
+   lägre antalet reps föreslås.
 3. **Duplicera vecka 1 …** och välj antal kopior, till exempel 3 för ett 4-veckorsblock.
    Ändra sedan det som skiljer sig mellan veckorna.
 4. **Aktivera programmet** och välj startdatum.
@@ -167,8 +172,31 @@ När ett planerat pass startar fylls planen i som förslag. Under varje set visa
 var. Ändrar du vikten på toppsetet räknas backoff-seten (relativ vikt) om automatiskt, så
 länge de inte är avbockade.
 
+Ordningen på övningarna ändrar du med **↕ Ändra ordning**, både på en programdag och
+under ett pågående pass.
+
 Nästa block gör du med **Kopiera till nytt block …**. Hela programmet kopieras, och sedan
 ändrar du det som ska vara annorlunda.
+
+### Analys
+
+Fliken **Analys** visar för en övning i taget:
+
+- **e1RM per pass** (uppskattat 1RM). Det räknas med RPE-tabellen: reps + reps i reserv
+  (RIR = 10 − RPE). 3 reps @ RPE 8 räknas alltså som 5 reps till failure. Set utan RPE
+  räknas som RPE 10. Över 12 effektiva reps blir uppskattningen osäkrare.
+- **Volym per vecka**, alltså vikt × reps för set som räknas i volym.
+- **Personliga rekord**, alltså tyngsta vikt för minst 1, 2, 3 … 10 reps.
+
+Bara avbockade set räknas. Under varje diagram finns **Visa som tabell**. I passet och i
+historiken markeras set som slår rekord med **PR**, och i setets ändringsruta visas e1RM.
+
+### CSV till Excel
+
+Under **Mer → Export och import → Exportera set som CSV** sparas alla set som en tabell som
+går att öppna i Excel eller Google Kalkylark. Filen använder semikolon och decimalkomma
+som svenska Excel förväntar sig. CSV-filen går inte att importera tillbaka – använd
+JSON-exporten som säkerhetskopia.
 
 ---
 
@@ -193,6 +221,7 @@ Nästa block gör du med **Kopiera till nytt block …**. Hela programmet kopier
 - **Dexie** för den lokala databasen (IndexedDB), med versionerade migreringar
 - **Zod** för validering av importerade filer. Datamodellens typer härleds också från Zod-schemana
 - **vite-plugin-pwa** för offline och hemskärm
+- **Recharts** för diagrammen (laddas först när fliken Analys öppnas)
 - **Vitest** för tester och **ESLint** för kodkontroll
 
 ### Struktur

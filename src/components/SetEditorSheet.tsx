@@ -3,6 +3,8 @@
  */
 import { adjustSetNumber, deleteSet, toggleSetCompleted, updateSet } from '../db/repositories/workouts';
 import { useSettings } from '../hooks/useSettings';
+import { roundOneRm, setOneRm } from '../domain/e1rm';
+import { formatNumber } from '../domain/format';
 import type { WorkoutSet } from '../domain/types';
 import { IntensityPicker } from './IntensityPicker';
 import { NumberStepper } from './NumberStepper';
@@ -40,6 +42,7 @@ export function SetEditorSheet({ set, setNumber, exerciseName, onClose }: Props)
           onChange={(reps) => void updateSet(set.id, { reps })}
           onAdjust={(delta) => void adjustSetNumber(set.id, 'reps', delta)}
         />
+        <E1rmLine set={set} />
         <IntensityPicker
           kind={set.intensityKind ?? settings.defaultIntensityKind}
           value={set.intensityValue}
@@ -88,5 +91,17 @@ export function SetEditorSheet({ set, setNumber, exerciseName, onClose }: Props)
         </div>
       </div>
     </Sheet>
+  );
+}
+
+/** "e1RM ≈ 195,5 kg" – uppdateras direkt när vikt, reps eller RPE ändras. */
+function E1rmLine({ set }: { set: WorkoutSet }) {
+  const e1rm = setOneRm(set);
+  if (e1rm === undefined) return null;
+  return (
+    <div className="small muted" style={{ marginTop: -8 }}>
+      e1RM ≈ <strong>{formatNumber(roundOneRm(e1rm), 1)} kg</strong>
+      {set.rpe === undefined && ' (utan RPE räknas setet som RPE 10)'}
+    </div>
   );
 }

@@ -17,6 +17,8 @@
   --danger: #e5484d;
   --danger-soft: rgba(229, 72, 77, 0.14);
   --focus: #6aa8ff;
+  /* Diagram: validerad mot ytan för kontrast och ljushet. */
+  --chart: #d98a10;
 
   --radius: 14px;
   --radius-sm: 10px;
@@ -38,6 +40,7 @@
     --text: #14171c;
     --text-muted: #5d6573;
     --accent: #e08e0b;
+    --chart: #c06f00;
     --accent-text: #1c1300;
     --success: #23905a;
     --danger: #d92d33;
@@ -1014,4 +1017,114 @@ textarea.input {
 
 .missed-row .chevron {
   margin-left: auto;
+}
+
+/* ==========================================================================
+   Analys (fas 3)
+   ========================================================================== */
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stat-tile strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.chart {
+  margin: 0 -4px;
+}
+
+.chart-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.85rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.chart-table summary,
+.records th {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.chart-table summary {
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.chart-table table,
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.chart-table th,
+.chart-table td,
+.records th,
+.records td {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.records tr:last-child th,
+.records tr:last-child td {
+  border-bottom: none;
+}
+
+.records td:last-child {
+  text-align: right;
+}
+
+/* PR-markering på set */
+.badge.pr {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Ändra ordning på övningar */
+.reorder-btn {
+  align-self: flex-end;
+}
+
+.reorder-row {
+  gap: 8px;
+}
+
+.reorder-row .icon-btn:disabled {
+  opacity: 0.3;
+}
+
+.last.plan {
+  color: var(--accent);
 }

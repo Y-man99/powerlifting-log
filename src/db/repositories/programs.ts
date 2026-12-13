@@ -7,6 +7,7 @@
  */
 import { compact } from '../../domain/compact';
 import { newId } from '../../domain/ids';
+import { adjustRange, formatSetGroup, toggleRange, type Range } from '../../domain/prescription';
 import { copyDayTrees, type DayTree } from '../../domain/programCopy';
 import type {
   Exercise,
@@ -394,8 +395,6 @@ export async function addSetGroup(plannedExerciseId: string): Promise<string> {
 }
 
 export type SetGroupPatch = Partial<{
-  setCount: number;
-  reps: number;
   intensityKind: IntensityKind;
   intensityValue: number | undefined;
   load: PlannedLoad;
@@ -405,29 +404,63 @@ export async function updateSetGroup(groupId: string, patch: SetGroupPatch): Pro
   await db.transaction('rw', db.plannedSetGroups, async () => {
     const g = await db.plannedSetGroups.get(groupId);
     if (!g) return;
-    const next = { ...g, ...patch };
-    next.setCount = Math.max(1, Math.round(next.setCount));
-    next.reps = Math.max(1, Math.round(next.reps));
-    await db.plannedSetGroups.put(compact(next));
+    await db.plannedSetGroups.put(compact({ ...g, ...patch }));
   });
+}
+
+/** Antal set eller reps – båda kan vara ett intervall (3–4 set, 8–10 reps). */
+export type RangeField = 'sets' | 'reps';
+
+function getRange(g: PlannedSetGroup, field: RangeField): Range {
+  return field === 'sets' ? { min: g.setCount, max: g.setCountMax } : { min: g.reps, max: g.repsMax };
+}
+
+function withRange(g: PlannedSetGroup, field: RangeField, r: Range): PlannedSetGroup {
+  return compact(
+    field === 'sets' ? { ...g, setCount: r.min, setCountMax: r.max } : { ...g, reps: r.min, repsMax: r.max },
+  );
 }
 
 /**
  * Ökar/minskar ett tal relativt värdet i databasen, så att snabba tryck på
  * −/+ aldrig tappas (samma princip som adjustSetNumber för pass).
  */
-export async function adjustSetGroup(groupId: string, field: 'setCount' | 'reps' | 'load', delta: number): Promise<void> {
+export async function adjustSetGroup(
+  groupId: string,
+  target: { range: RangeField; end: 'min' | 'max' } | 'load',
+  delta: number,
+): Promise<void> {
   await db.transaction('rw', db.plannedSetGroups, async () => {
     const g = await db.plannedSetGroups.get(groupId);
     if (!g) return;
-    if (field === 'load') {
+    if (target === 'load') {
       if (g.load.kind === 'none') return;
       const min = g.load.kind === 'relative' ? -100 : 0;
       const value = Math.max(min, Math.round((g.load.value + delta) * 1000) / 1000);
       await db.plannedSetGroups.put({ ...g, load: { ...g.load, value } });
     } else {
-      await db.plannedSetGroups.put({ ...g, [field]: Math.max(1, g[field] + delta) });
+      await db.plannedSetGroups.put(withRange(g, target.range, adjustRange(getRange(g, target.range), target.end, delta)));
     }
+  });
+}
+
+/** Sätter ena änden av ett intervall till ett inskrivet värde. */
+export async function setSetGroupRangeEnd(groupId: string, field: RangeField, end: 'min' | 'max', value: number): Promise<void> {
+  await db.transaction('rw', db.plannedSetGroups, async () => {
+    const g = await db.plannedSetGroups.get(groupId);
+    if (!g) return;
+    const r = getRange(g, field);
+    const current = end === 'min' ? r.min : (r.max ?? r.min);
+    await db.plannedSetGroups.put(withRange(g, field, adjustRange(r, end, Math.round(value) - current)));
+  });
+}
+
+/** Slår på/av intervall för antal set eller reps. */
+export async function toggleSetGroupRange(groupId: string, field: RangeField): Promise<void> {
+  await db.transaction('rw', db.plannedSetGroups, async () => {
+    const g = await db.plannedSetGroups.get(groupId);
+    if (!g) return;
+    await db.plannedSetGroups.put(withRange(g, field, toggleRange(getRange(g, field), field === 'reps' ? 2 : 1)));
   });
 }
 
@@ -441,4 +474,12 @@ export async function deleteSetGroup(groupId: string): Promise<void> {
     );
     await db.plannedSetGroups.bulkPut(rest.map((r, i) => ({ ...r, position: i })));
   });
+}
+
+/** Planen för en planerad övning som text: "1 × 1 @ RPE 8, 3–4 × 8–10 · −10 %". */
+export async function getPlanSummary(plannedExerciseId: string): Promise<string | null> {
+  const groups = (await db.plannedSetGroups.where('plannedExerciseId').equals(plannedExerciseId).toArray()).sort(
+    byPosition,
+  );
+  return groups.length > 0 ? groups.map(formatSetGroup).join(', ') : null;
 }

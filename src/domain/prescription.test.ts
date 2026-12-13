@@ -3,7 +3,10 @@ import {
   applyRelative,
   expandSetGroups,
   formatLoad,
+  adjustRange,
   formatPlannedSnapshot,
+  formatRange,
+  toggleRange,
   formatSetGroup,
   recomputeRelativeWeights,
   roundToStep,
@@ -99,5 +102,34 @@ describe('backoff-set (relativ vikt)', () => {
 
   it('ignorerar set från fria pass', () => {
     expect(recomputeRelativeWeights([{ id: 'x', position: 0, weightKg: 100 }], 0, 2.5)).toEqual([]);
+  });
+});
+
+describe('intervall (8–10 reps, 3–4 set)', () => {
+  it('formaterar intervall', () => {
+    expect(formatSetGroup(group({ setCount: 3, setCountMax: 4, reps: 8, repsMax: 10, intensityKind: 'rpe', intensityValue: 8 }))).toBe(
+      '3–4 × 8–10 @ RPE 8',
+    );
+    expect(formatRange(5, undefined)).toBe('5');
+  });
+
+  it('skapar det lägre antalet set och föreslår det lägre antalet reps', () => {
+    const sets = expandSetGroups([group({ setCount: 3, setCountMax: 4, reps: 8, repsMax: 10 })]);
+    expect(sets).toHaveLength(3);
+    expect(sets[0]?.reps).toBe(8);
+    expect(formatPlannedSnapshot(sets[0]!.planned)).toBe('8–10');
+  });
+
+  it('håller intervallet giltigt när ändarna ändras', () => {
+    expect(adjustRange({ min: 8, max: 10 }, 'min', 1)).toEqual({ min: 9, max: 10 });
+    expect(adjustRange({ min: 9, max: 10 }, 'min', 1)).toEqual({ min: 10, max: 11 });
+    expect(adjustRange({ min: 8, max: 9 }, 'max', -1)).toEqual({ min: 8, max: 9 });
+    expect(adjustRange({ min: 1, max: 3 }, 'min', -1)).toEqual({ min: 1, max: 3 });
+    expect(adjustRange({ min: 5 }, 'min', 2)).toEqual({ min: 7 });
+  });
+
+  it('slår på och av intervall', () => {
+    expect(toggleRange({ min: 8 }, 2)).toEqual({ min: 8, max: 10 });
+    expect(toggleRange({ min: 8, max: 10 }, 2)).toEqual({ min: 8 });
   });
 });

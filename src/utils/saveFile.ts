@@ -8,8 +8,12 @@
  * Obs! Delningsmenyn måste öppnas direkt när användaren trycker på en knapp,
  * så texten bör vara färdig innan knappen trycks (ingen väntan emellan).
  */
-export async function shareTextFile(filename: string, text: string): Promise<'shared' | 'cancelled' | 'downloaded'> {
-  const file = new File([text], filename, { type: 'application/json' });
+export async function shareTextFile(
+  filename: string,
+  text: string,
+  type = 'application/json',
+): Promise<'shared' | 'cancelled' | 'downloaded'> {
+  const file = new File([text], filename, { type });
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: filename });
@@ -19,7 +23,7 @@ export async function shareTextFile(filename: string, text: string): Promise<'sh
       // Delning gick inte (t.ex. ej tillåtet) – fall tillbaka till nedladdning.
     }
   }
-  downloadTextFile(filename, text);
+  downloadTextFile(filename, text, type);
   return 'downloaded';
 }
 
@@ -32,8 +36,8 @@ export function canShareFiles(): boolean {
   }
 }
 
-export function downloadTextFile(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+export function downloadTextFile(filename: string, text: string, type = 'application/json'): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;

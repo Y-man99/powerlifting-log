@@ -15,10 +15,13 @@ import {
   type WorkoutDetail,
   type WorkoutExerciseDetail,
 } from '../db/repositories/workouts';
+import { getPlanSummary } from '../db/repositories/programs';
+import { loadWorkoutPrs } from '../db/repositories/analysis';
 import { formatDate } from '../domain/format';
 import { summarizeSets } from '../domain/setFormat';
 import { Dialog } from './Overlays';
 import { SetEditorSheet } from './SetEditorSheet';
+import { ReorderSheet } from './ReorderSheet';
 import { SetRow } from './SetRow';
 
 interface Props {
@@ -28,6 +31,9 @@ interface Props {
 export function WorkoutEditor({ detail }: Props) {
   const navigate = useNavigate();
   const [editingSetId, setEditingSetId] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
+  // Personliga rekord i passet (räknas om automatiskt när set ändras).
+  const prs = useLiveQuery(() => loadWorkoutPrs(detail.workout.id), [detail.workout.id]);
 
   // Leta upp setet som är öppet i bottenarket (läses färskt från databasen).
   let editing: { set: WorkoutExerciseDetail['sets'][number]; index: number; name: string } | undefined;
@@ -39,6 +45,11 @@ export function WorkoutEditor({ detail }: Props) {
 
   return (
     <div className="stack">
+      {detail.exercises.length > 1 && (
+        <button type="button" className="btn small reorder-btn" onClick={() => setReordering(true)}>
+          ↕ Ändra ordning
+        </button>
+      )}
       {detail.exercises.length === 0 && (
         <div className="card empty">Inga övningar än. Lägg till din första övning nedan.</div>
       )}
@@ -50,6 +61,7 @@ export function WorkoutEditor({ detail }: Props) {
           isFirst={i === 0}
           isLast={i === detail.exercises.length - 1}
           onOpenSet={setEditingSetId}
+          prs={prs}
         />
       ))}
       <button
@@ -60,6 +72,12 @@ export function WorkoutEditor({ detail }: Props) {
         + Lägg till övning
       </button>
 
+      <ReorderSheet
+        open={reordering}
+        items={detail.exercises.map((ex) => ({ id: ex.workoutExercise.id, name: ex.exercise?.name ?? 'Okänd övning' }))}
+        onMove={(id, dir) => void moveWorkoutExercise(id, dir)}
+        onClose={() => setReordering(false)}
+      />
       <SetEditorSheet
         set={editing?.set}
         setNumber={(editing?.index ?? 0) + 1}
@@ -76,9 +94,10 @@ interface CardProps {
   isFirst: boolean;
   isLast: boolean;
   onOpenSet: (setId: string) => void;
+  prs: Map<string, unknown> | undefined;
 }
 
-function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet }: CardProps) {
+function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: CardProps) {
   const { workoutExercise: we, exercise, sets } = detail;
   const [toolsOpen, setToolsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(we.notes));
@@ -86,12 +105,17 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet }: CardPro
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const last = useLiveQuery(() => getLastPerformance(we.exerciseId, workoutId), [we.exerciseId, workoutId]);
+  const plan = useLiveQuery(
+    async () => (we.plannedExerciseId ? getPlanSummary(we.plannedExerciseId) : null),
+    [we.plannedExerciseId],
+  );
 
   return (
     <section className="card exercise-card">
       <div className="exercise-card-header">
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2>{exercise?.name ?? 'Okänd övning'}</h2>
+          {plan && <div className="last plan">Plan: {plan}</div>}
           {last && (
             <div className="last">
               Förra ({formatDate(last.workout.startedAt)}): {summarizeSets(last.sets)}
@@ -145,6 +169,7 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet }: CardPro
             key={set.id}
             index={index}
             set={set}
+            pr={prs?.has(set.id)}
             onOpen={() => onOpenSet(set.id)}
             onToggle={() => void toggleSetCompleted(set.id)}
           />

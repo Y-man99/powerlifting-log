@@ -91,6 +91,8 @@ export const plannedSnapshotSchema = z
     /** Vilken grupp i planen setet kom från (0 = första raden, t.ex. toppsetet). */
     group: z.number().int().nonnegative().optional(),
     reps: z.number().int().nonnegative().optional(),
+    /** Övre gräns om planen var ett intervall (8–10 reps). */
+    repsMax: z.number().int().positive().optional(),
     weightKg: kg.optional(),
     /** Fri procentsats, t.ex. 80 för "80 %". Vad den är procent av bestämmer du själv. */
     percent: z.number().finite().optional(),
@@ -174,12 +176,24 @@ export const plannedSetGroupSchema = z
     plannedExerciseId: id,
     position,
     setCount: z.number().int().positive(),
+    /** Valfritt intervall: setCount–setCountMax set, t.ex. 3–4. */
+    setCountMax: z.number().int().positive().optional(),
     reps: z.number().int().positive(),
+    /** Valfritt intervall: reps–repsMax, t.ex. 8–10. */
+    repsMax: z.number().int().positive().optional(),
     intensityKind: intensityKindSchema.optional(),
     intensityValue: z.number().optional(),
     load: plannedLoadSchema,
   })
-  .superRefine(intensityCheck);
+  .superRefine(intensityCheck)
+  .superRefine((g, ctx) => {
+    if (g.setCountMax !== undefined && g.setCountMax <= g.setCount) {
+      ctx.addIssue({ code: 'custom', message: 'setCountMax måste vara större än setCount' });
+    }
+    if (g.repsMax !== undefined && g.repsMax <= g.reps) {
+      ctx.addIssue({ code: 'custom', message: 'repsMax måste vara större än reps' });
+    }
+  });
 
 // ---------------------------------------------------------------------------
 // Inställningar

@@ -4,7 +4,9 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { Dialog } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
 import { ProgramDayLabel } from '../components/ProgramDayLabel';
+import { loadWorkoutPrs } from '../db/repositories/analysis';
 import { deleteWorkout, loadWorkoutDetail } from '../db/repositories/workouts';
+import { roundOneRm, setOneRm } from '../domain/e1rm';
 import { formatDate, formatDuration, formatKg, formatNumber, formatTime, formatVolume } from '../domain/format';
 import { formatEquivalent, formatIntensity } from '../domain/intensity';
 import type { WorkoutSet } from '../domain/types';
@@ -14,6 +16,7 @@ export function WorkoutDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const detail = useLiveQuery(() => loadWorkoutDetail(id), [id]);
+  const prs = useLiveQuery(() => loadWorkoutPrs(id), [id]);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (detail === undefined) return null;
@@ -79,7 +82,7 @@ export function WorkoutDetailPage() {
             )}
             <div className="set-summary">
               {sets.map((s, i) => (
-                <SetLine key={s.id} n={i + 1} set={s} />
+                <SetLine key={s.id} n={i + 1} set={s} pr={prs?.has(s.id) ?? false} />
               ))}
             </div>
           </section>
@@ -110,8 +113,9 @@ export function WorkoutDetailPage() {
   );
 }
 
-function SetLine({ n, set }: { n: number; set: WorkoutSet }) {
+function SetLine({ n, set, pr }: { n: number; set: WorkoutSet; pr: boolean }) {
   const { intensityKind, intensityValue } = set;
+  const e1rm = set.completedAt !== undefined ? setOneRm(set) : undefined;
   return (
     <>
       <span className="n">{n}</span>
@@ -127,8 +131,9 @@ function SetLine({ n, set }: { n: number; set: WorkoutSet }) {
           </span>
         )}
       </span>
-      <span className="small muted">
-        {!set.countsInVolume && 'Ej volym '}
+      <span className="small muted nowrap">
+        {pr && <span className="badge pr">PR</span>} {e1rm !== undefined && `e1RM ${formatNumber(roundOneRm(e1rm), 1)}`}
+        {!set.countsInVolume && ' · ej volym'}
         {set.completedAt === undefined && 'Ej utfört'}
       </span>
     </>

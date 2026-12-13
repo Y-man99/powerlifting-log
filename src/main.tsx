@@ -15,7 +15,7 @@ import { PlannedExercisePickerPage } from './pages/PlannedExercisePickerPage';
 import { ProgramDayPage } from './pages/ProgramDayPage';
 import { ProgramPage } from './pages/ProgramPage';
 import { ProgramsPage } from './pages/ProgramsPage';
-import { AnalysisPlaceholderPage, NotFoundPage } from './pages/SimplePages';
+import { NotFoundPage } from './pages/SimplePages';
 import { TrainPage } from './pages/TrainPage';
 import { WorkoutDetailPage } from './pages/WorkoutDetailPage';
 import { WorkoutEditPage } from './pages/WorkoutEditPage';
@@ -39,7 +39,11 @@ const router = createHashRouter([
       { path: '/program/:id', element: <ProgramPage /> },
       { path: '/program/:id/dag/:dayId', element: <ProgramDayPage /> },
       { path: '/program/:id/dag/:dayId/ovning', element: <PlannedExercisePickerPage /> },
-      { path: '/analys', element: <AnalysisPlaceholderPage /> },
+      {
+        // Laddas först när fliken öppnas – diagrambiblioteket är stort.
+        path: '/analys',
+        lazy: () => import('./pages/AnalysisPage').then((m) => ({ Component: m.AnalysisPage })),
+      },
       { path: '/mer', element: <MorePage /> },
       { path: '/ovningar', element: <ExercisesPage /> },
       { path: '/ovningar/ny', element: <ExerciseFormPage /> },

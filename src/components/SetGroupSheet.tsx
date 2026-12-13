@@ -2,7 +2,14 @@
  * Bottenark för en rad i planen: antal set × reps, RPE/RIR och vikt.
  * Ändringar sparas direkt.
  */
-import { adjustSetGroup, deleteSetGroup, updateSetGroup } from '../db/repositories/programs';
+import {
+  adjustSetGroup,
+  deleteSetGroup,
+  setSetGroupRangeEnd,
+  toggleSetGroupRange,
+  updateSetGroup,
+  type RangeField,
+} from '../db/repositories/programs';
 import { formatSetGroup } from '../domain/prescription';
 import type { PlannedLoad, PlannedSetGroup } from '../domain/types';
 import { IntensityPicker } from './IntensityPicker';
@@ -39,26 +46,8 @@ export function SetGroupSheet({ group, isFirst, canDelete, onClose }: Props) {
   return (
     <Sheet open title={formatSetGroup(group)} onClose={onClose}>
       <div className="stack">
-        <div className="grid-2-cols">
-          <NumberStepper
-            label="Set"
-            value={group.setCount}
-            step={1}
-            min={1}
-            decimals={false}
-            onChange={(v) => v !== undefined && update({ setCount: v })}
-            onAdjust={(d) => void adjustSetGroup(group.id, 'setCount', d)}
-          />
-          <NumberStepper
-            label="Reps"
-            value={group.reps}
-            step={1}
-            min={1}
-            decimals={false}
-            onChange={(v) => v !== undefined && update({ reps: v })}
-            onAdjust={(d) => void adjustSetGroup(group.id, 'reps', d)}
-          />
-        </div>
+        <RangeEditor group={group} field="sets" label="Set" example="3–4" />
+        <RangeEditor group={group} field="reps" label="Reps" example="8–10" />
 
         <IntensityPicker
           kind={group.intensityKind ?? 'rpe'}
@@ -132,5 +121,47 @@ export function SetGroupSheet({ group, isFirst, canDelete, onClose }: Props) {
         </button>
       </div>
     </Sheet>
+  );
+}
+
+interface RangeProps {
+  group: PlannedSetGroup;
+  field: RangeField;
+  label: string;
+  example: string;
+}
+
+/** Antal set eller reps: ett värde, eller ett intervall med två fält ("8 – 10"). */
+function RangeEditor({ group, field, label, example }: RangeProps) {
+  const min = field === 'sets' ? group.setCount : group.reps;
+  const max = field === 'sets' ? group.setCountMax : group.repsMax;
+  const isRange = max !== undefined;
+  const stepper = (end: 'min' | 'max', value: number, text: string) => (
+    <NumberStepper
+      label={text}
+      value={value}
+      step={1}
+      min={1}
+      decimals={false}
+      onChange={(v) => v !== undefined && void setSetGroupRangeEnd(group.id, field, end, v)}
+      onAdjust={(d) => void adjustSetGroup(group.id, { range: field, end }, d)}
+    />
+  );
+
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      {isRange ? (
+        <div className="grid-2-cols">
+          {stepper('min', min, `${label} från`)}
+          {stepper('max', max, 'till')}
+        </div>
+      ) : (
+        stepper('min', min, label)
+      )}
+      <label className="checkbox-row small">
+        <input type="checkbox" checked={isRange} onChange={() => void toggleSetGroupRange(group.id, field)} />
+        Intervall (t.ex. {example})
+      </label>
+    </div>
   );
 }
