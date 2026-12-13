@@ -73,14 +73,14 @@ men din träningsdata gör det inte, eftersom den bara finns i din telefon.
 ### Första gången
 
 1. Skapa ett konto på <https://github.com> om du inte har ett.
-2. Skapa ett nytt, publikt repository som heter `powerlifting-logg`. Lägg inte till någon README.
+2. Skapa ett nytt, publikt repository som heter `powerlifting-log`. Lägg inte till någon README.
 3. Kör i projektmappen och byt `<användarnamn>` mot ditt GitHub-namn:
    ```bash
    git init
    git add .
    git commit -m "Fas 1: MVP"
    git branch -M main
-   git remote add origin https://github.com/<användarnamn>/powerlifting-logg.git
+   git remote add origin https://github.com/<användarnamn>/powerlifting-log.git
    git push -u origin main
    ```
 4. På GitHub: gå till **Settings → Pages** och välj **GitHub Actions** under *Build and deployment → Source*.
@@ -90,7 +90,7 @@ men din träningsdata gör det inte, eftersom den bara finns i din telefon.
 Appen ligger nu på:
 
 ```
-https://<användarnamn>.github.io/powerlifting-logg/
+https://<användarnamn>.github.io/powerlifting-log/
 ```
 
 ### Uppdateringar
@@ -105,7 +105,7 @@ du stänga och öppna appen en gång till innan ändringen syns.
 
 ## 3. Installera på iPhone
 
-1. Öppna `https://<användarnamn>.github.io/powerlifting-logg/` i **Safari**.
+1. Öppna `https://<användarnamn>.github.io/powerlifting-log/` i **Safari**.
 2. Tryck på **Dela** (fyrkanten med pil uppåt).
 3. Välj **Lägg till på hemskärmen** och tryck **Lägg till**.
 4. Öppna appen via ikonen på hemskärmen, inte via Safari. Då körs den i helskärm,

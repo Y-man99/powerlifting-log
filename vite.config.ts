@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
 // `base: './'` gör att appen fungerar oavsett vilken undermapp den publiceras i
-// (t.ex. https://<användare>.github.io/powerlifting-logg/). Det fungerar eftersom
+// (t.ex. https://<användare>.github.io/powerlifting-log/). Det fungerar eftersom
 // vi använder hash-routing (#/historik) i stället för riktiga sökvägar.
 export default defineConfig({
   base: './',
