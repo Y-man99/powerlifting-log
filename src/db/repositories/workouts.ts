@@ -8,6 +8,7 @@
 import { compact } from '../../domain/compact';
 import { newId } from '../../domain/ids';
 import { toRpe } from '../../domain/intensity';
+import { expandSetGroups, recomputeRelativeWeights } from '../../domain/prescription';
 import { completedSetCount, totalVolume } from '../../domain/volume';
 import type { Exercise, IntensityKind, Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
 import { db } from '../db';
@@ -130,6 +131,69 @@ export async function startFreeWorkout(): Promise<string> {
     await db.workouts.add(workout);
     return workout.id;
   });
+}
+
+/**
+ * Startar ett planerat pass från ett program. Planen fylls i som förslag:
+ * varje set får en kopia av planen (`planned`) och föreslagna värden.
+ * Där planen inte anger vikt föreslås vikten från förra gången övningen gjordes.
+ *
+ * Returnerar { activeId } i stället om ett annat pass redan pågår.
+ */
+export async function startPlannedWorkout(
+  programId: string,
+  dayNumber: number,
+): Promise<{ workoutId: string } | { activeId: string }> {
+  const active = await getActiveWorkout();
+  if (active) return { activeId: active.id };
+
+  const day = (await db.programDays.where('programId').equals(programId).toArray()).find(
+    (d) => d.dayNumber === dayNumber,
+  );
+  if (!day) throw new Error('Dagen finns inte i programmet.');
+  const pes = (await db.plannedExercises.where('programDayId').equals(day.id).toArray()).sort(byPosition);
+  const groups = await db.plannedSetGroups
+    .where('plannedExerciseId')
+    .anyOf(pes.map((p) => p.id))
+    .toArray();
+  const settings = await getSettings();
+  const lastByExercise = new Map(
+    await Promise.all(pes.map(async (pe) => [pe.exerciseId, await getLastPerformance(pe.exerciseId)] as const)),
+  );
+
+  const workout: Workout = { id: newId(), startedAt: Date.now(), programId, programDayNumber: dayNumber };
+  const wes: WorkoutExercise[] = [];
+  const sets: WorkoutSet[] = [];
+
+  pes.forEach((pe, i) => {
+    const we: WorkoutExercise = { id: newId(), workoutId: workout.id, exerciseId: pe.exerciseId, position: i, plannedExerciseId: pe.id };
+    wes.push(we);
+    const last = lastByExercise.get(pe.exerciseId)?.sets ?? [];
+    const expanded = expandSetGroups(groups.filter((g) => g.plannedExerciseId === pe.id));
+    const built = expanded.map((e, position) =>
+      buildSet(we.id, position, {
+        weightKg: e.weightKg ?? (e.planned.relativePercent === undefined ? (last[position] ?? last.at(-1))?.weightKg : undefined),
+        reps: e.reps,
+        intensityKind: e.intensityKind ?? settings.defaultIntensityKind,
+        intensityValue: e.intensityValue,
+        countsInVolume: true,
+      }),
+    ).map((s, idx) => ({ ...s, planned: expanded[idx]!.planned }));
+    // Räkna ut backoff-vikter utifrån de föreslagna vikterna.
+    for (const { id, weightKg } of recomputeRelativeWeights(built, -1, settings.weightStepKg)) {
+      const s = built.find((b) => b.id === id);
+      if (s) s.weightKg = weightKg;
+    }
+    sets.push(...built);
+  });
+
+  await db.transaction('rw', db.workouts, db.workoutExercises, db.sets, async () => {
+    if (await getActiveWorkout()) throw new Error('Ett pass pågår redan.');
+    await db.workouts.add(workout);
+    await db.workoutExercises.bulkAdd(wes);
+    await db.sets.bulkAdd(sets);
+  });
+  return { workoutId: workout.id };
 }
 
 export type WorkoutPatch = Partial<Pick<Workout, 'startedAt' | 'endedAt' | 'notes' | 'bodyweightKg'>>;
@@ -293,11 +357,32 @@ export type SetPatch = Partial<SetValues> & { intensityKind?: IntensityKind };
  * (t.ex. intensityValue: undefined = ingen RPE/RIR angiven).
  */
 export async function updateSet(setId: string, patch: SetPatch): Promise<void> {
+  const { weightStepKg } = await getSettings();
   await db.transaction('rw', db.sets, async () => {
     const set = await db.sets.get(setId);
     if (!set) return;
-    await db.sets.put(withRpe({ ...set, ...patch }));
+    const next = withRpe({ ...set, ...patch });
+    await db.sets.put(next);
+    if ('weightKg' in patch) await updateRelativeSets(next, weightStepKg);
   });
+}
+
+/**
+ * När vikten ändras på ett set från ett program räknas backoff-seten
+ * ("−10 %") i senare grupper om. Körs inuti anroparens transaktion.
+ */
+async function updateRelativeSets(changed: WorkoutSet, step: number): Promise<void> {
+  const group = changed.planned?.group;
+  if (group === undefined) return;
+  const siblings = await db.sets.where('workoutExerciseId').equals(changed.workoutExerciseId).toArray();
+  const changes = recomputeRelativeWeights(siblings, group, step);
+  const byId = new Map(siblings.map((s) => [s.id, s]));
+  await db.sets.bulkPut(
+    changes.flatMap(({ id, weightKg }) => {
+      const s = byId.get(id);
+      return s ? [{ ...s, weightKg }] : [];
+    }),
+  );
 }
 
 /**
@@ -306,11 +391,14 @@ export async function updateSet(setId: string, patch: SetPatch): Promise<void> {
  * hinner inte alltid ritas om mellan två tryck).
  */
 export async function adjustSetNumber(setId: string, field: 'weightKg' | 'reps', delta: number): Promise<void> {
+  const { weightStepKg } = await getSettings();
   await db.transaction('rw', db.sets, async () => {
     const set = await db.sets.get(setId);
     if (!set) return;
-    const next = Math.max(0, Math.round(((set[field] ?? 0) + delta) * 1000) / 1000);
-    await db.sets.put({ ...set, [field]: next });
+    const value = Math.max(0, Math.round(((set[field] ?? 0) + delta) * 1000) / 1000);
+    const next = { ...set, [field]: value };
+    await db.sets.put(next);
+    if (field === 'weightKg') await updateRelativeSets(next, weightStepKg);
   });
 }
 

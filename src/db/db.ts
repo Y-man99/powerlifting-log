@@ -22,7 +22,7 @@
  * Obs! Booleska värden kan inte indexeras i IndexedDB.
  */
 import Dexie, { type EntityTable } from 'dexie';
-import { SEED_EXERCISES } from '../domain/exercises';
+import { LEGACY_SEED_NAMES, SEED_EXERCISES, normalizeName } from '../domain/exercises';
 import { newId } from '../domain/ids';
 import type {
   Exercise,
@@ -74,6 +74,29 @@ export class AppDatabase extends Dexie {
       settings: 'key',
       backups: 'id, createdAt',
     });
+
+    // ── Version 2 (fas 2) ──
+    // Övningar har inte längre någon kategori. Förinstallerade övningar som
+    // aldrig har använts (allt utom knäböj, bänk och mark) tas bort.
+    this.version(2)
+      .stores({ exercises: 'id, name' })
+      .upgrade(async (tx) => {
+        const used = new Set<string>([
+          ...(await tx.table('workoutExercises').toArray()).map((we: { exerciseId: string }) => we.exerciseId),
+          ...(await tx.table('plannedExercises').toArray()).map((pe: { exerciseId: string }) => pe.exerciseId),
+        ]);
+        const legacy = new Set(LEGACY_SEED_NAMES.map(normalizeName));
+        const exercises = tx.table('exercises');
+        for (const e of (await exercises.toArray()) as (Exercise & { category?: string })[]) {
+          if (legacy.has(normalizeName(e.name)) && !used.has(e.id)) {
+            await exercises.delete(e.id);
+          } else if ('category' in e) {
+            const { category: _removed, ...rest } = e;
+            void _removed;
+            await exercises.put(rest);
+          }
+        }
+      });
 
     // Körs en enda gång, när databasen skapas första gången.
     this.on('populate', (tx) => {

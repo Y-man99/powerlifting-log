@@ -28,7 +28,12 @@ import {
 } from './schemas';
 
 export const EXPORT_FORMAT_ID = 'powerlifting-logg-export';
-export const CURRENT_EXPORT_VERSION = 1;
+/**
+ * Versionshistorik:
+ *   1 – fas 1
+ *   2 – fas 2: övningar har inte längre fältet `category`
+ */
+export const CURRENT_EXPORT_VERSION = 2;
 
 export const exportDataSchema = z.object({
   exercises: z.array(exerciseSchema),
@@ -67,11 +72,24 @@ export const EXPORT_TABLES: readonly ExportTableName[] = [
 
 /**
  * Uppgraderingar mellan formatversioner. Nyckeln är versionen man uppgraderar
- * FRÅN. Exempel när version 2 införs:
- *   1: (file) => ({ ...file, formatVersion: 2, data: { ...file.data, nyTabell: [] } })
+ * FRÅN, och funktionen returnerar filen i nästa version.
  */
 type RawFile = Record<string, unknown> & { formatVersion: number };
-const UPGRADES: Record<number, (file: RawFile) => RawFile> = {};
+const UPGRADES: Record<number, (file: RawFile) => RawFile> = {
+  // 1 → 2: ta bort övningarnas kategori.
+  1: (file) => {
+    const data = (file.data ?? {}) as Record<string, unknown>;
+    const exercises = Array.isArray(data.exercises)
+      ? data.exercises.map((e: unknown) => {
+          if (typeof e !== 'object' || e === null) return e;
+          const { category: _removed, ...rest } = e as Record<string, unknown>;
+          void _removed;
+          return rest;
+        })
+      : data.exercises;
+    return { ...file, formatVersion: 2, data: { ...data, exercises } };
+  },
+};
 
 export function createExportFile(data: ExportData, now: Date = new Date()): ExportFile {
   return {

@@ -8,8 +8,8 @@ server och ingen spårning.
 - Läggs till på hemskärmen och öppnas då i helskärm som en vanlig app.
 - Kräver inget Apple Developer-konto och har ingen utgångstid.
 
-**Status:** Fas 1 (MVP) är klar: övningar, pass, snabb setinmatning, historik och
-export/import. Fas 2 (program) och fas 3 (analys) är inte byggda än.
+**Status:** Fas 1 (MVP) och fas 2 (program) är klara: övningar, pass, snabb setinmatning,
+historik, export/import och träningsprogram. Fas 3 (analys) är inte byggd än.
 
 ---
 
@@ -20,6 +20,7 @@ export/import. Fas 2 (program) och fas 3 (analys) är inte byggda än.
 3. [Installera på iPhone](#3-installera-på-iphone)
 4. [Installera på Android](#4-installera-på-android)
 5. [Flytta data mellan telefoner (export/import)](#5-flytta-data-mellan-telefoner-exportimport)
+   - [Träningsprogram](#träningsprogram)
 6. [Viktigt om din data](#6-viktigt-om-din-data)
 7. [För utvecklaren: struktur, tester och migreringar](#7-för-utvecklaren)
 
@@ -142,6 +143,32 @@ automatiskt en säkerhetskopia av den data som fanns. De fem senaste kopiorna fi
 
 Filer som inte är giltiga exportfiler avvisas innan något skrivs till databasen.
 Det gäller också filer som är trasiga eller kommer från en nyare version av appen.
+Filer från äldre versioner av appen uppgraderas automatiskt vid import.
+
+### Träningsprogram
+
+Ett program är en följd av dagar: Dag 1, Dag 2, Dag 3 … En dag utan övningar är en
+vilodag. När du aktiverar programmet väljer du vilket datum Dag 1 infaller, och sedan
+hamnar varje dag på nästa datum. Bara ett program kan vara aktivt åt gången.
+
+1. **Program → + Nytt.** Programmet får en tom vecka (dag 1–7).
+2. Tryck på en dag och lägg till övningar. Varje övning har en eller flera rader, till
+   exempel `1 × 1 @ RPE 8` och sedan `4 × 4 · −10 %`. Vikten kan vara tom, fast (kg),
+   en procentsats (du bestämmer själv vad den är procent av) eller relativ till raden ovanför.
+3. **Duplicera vecka 1 …** och välj antal kopior, till exempel 3 för ett 4-veckorsblock.
+   Ändra sedan det som skiljer sig mellan veckorna.
+4. **Aktivera programmet** och välj startdatum.
+
+På **Träna** visas dagens pass med en startknapp, och pass som inte blev gjorda. Vilken dag
+som helst kan startas från programmet, till exempel tisdagens pass på onsdagen. Schemat
+flyttas inte.
+
+När ett planerat pass startar fylls planen i som förslag. Under varje set visas vad planen
+var. Ändrar du vikten på toppsetet räknas backoff-seten (relativ vikt) om automatiskt, så
+länge de inte är avbockade.
+
+Nästa block gör du med **Kopiera till nytt block …**. Hela programmet kopieras, och sedan
+ändrar du det som ska vara annorlunda.
 
 ---
 
@@ -198,11 +225,11 @@ pågående pass aldrig, inte ens om appen stängs eller kraschar.
 
 | Tabell | Innehåll |
 |---|---|
-| `exercises` | Övningar (namn, kategori, anteckning) |
+| `exercises` | Övningar (namn, anteckning) |
 | `workouts` | Pass (start, slut, anteckningar, kroppsvikt). Saknas `endedAt` pågår passet |
 | `workoutExercises` | Övningar i ett pass, i ordning |
 | `sets` | Vikt, reps, RPE/RIR som du angav det, normaliserat RPE, "räknas i volym", avbockad |
-| `programs`, `programDays`, `plannedExercises`, `plannedSetGroups` | Träningsprogram (fas 2) |
+| `programs`, `programDays`, `plannedExercises`, `plannedSetGroups` | Träningsprogram: dagar, planerade övningar och rader (set × reps, intensitet, vikt) |
 | `settings` | Inställningar |
 | `backups` | Automatiska säkerhetskopior (ingår inte i exporten) |
 

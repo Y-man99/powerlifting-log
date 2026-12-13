@@ -5,7 +5,6 @@
 import type { z } from 'zod';
 import type {
   appSettingsSchema,
-  exerciseCategorySchema,
   exerciseSchema,
   intensityKindSchema,
   plannedExerciseSchema,
@@ -20,7 +19,6 @@ import type {
   workoutSetSchema,
 } from './schemas';
 
-export type ExerciseCategory = z.infer<typeof exerciseCategorySchema>;
 export type IntensityKind = z.infer<typeof intensityKindSchema>;
 
 export type Exercise = z.infer<typeof exerciseSchema>;

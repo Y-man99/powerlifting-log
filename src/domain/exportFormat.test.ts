@@ -12,8 +12,8 @@ import {
 function sampleData(): ExportData {
   return {
     exercises: [
-      { id: 'ex-squat', name: 'Knäböj', category: 'squat', note: 'Tävling', createdAt: 1, updatedAt: 2 },
-      { id: 'ex-bench', name: 'Pausbänk (lång paus)', category: 'bench', createdAt: 1, updatedAt: 1 },
+      { id: 'ex-squat', name: 'Knäböj', note: 'Tävling', createdAt: 1, updatedAt: 2 },
+      { id: 'ex-bench', name: 'Pausbänk (lång paus)', createdAt: 1, updatedAt: 1 },
     ],
     workouts: [
       {
@@ -132,6 +132,27 @@ describe('export → import', () => {
     expect(file.format).toBe(EXPORT_FORMAT_ID);
     expect(file.formatVersion).toBe(CURRENT_EXPORT_VERSION);
     expect(file.exportedAt).toBe('2026-12-12T10:00:00.000Z');
+  });
+});
+
+describe('äldre format', () => {
+  it('uppgraderar en fil i format 1 (med kategorier) till nuvarande format', () => {
+    const data = sampleData();
+    const v1 = {
+      format: EXPORT_FORMAT_ID,
+      formatVersion: 1,
+      exportedAt: '2026-12-12T10:00:00.000Z',
+      data: {
+        ...data,
+        exercises: data.exercises.map((e, i) => ({ ...e, category: i === 0 ? 'squat' : 'bench' })),
+      },
+    };
+    const result = parseExportFile(JSON.stringify(v1));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.file.formatVersion).toBe(CURRENT_EXPORT_VERSION);
+      expect(result.file.data).toStrictEqual(data);
+    }
   });
 });
 

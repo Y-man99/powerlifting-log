@@ -11,7 +11,11 @@ import { ExercisesPage } from './pages/ExercisesPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { MorePage } from './pages/MorePage';
 import { SettingsPage } from './pages/SettingsPage';
-import { AnalysisPlaceholderPage, NotFoundPage, ProgramPlaceholderPage } from './pages/SimplePages';
+import { PlannedExercisePickerPage } from './pages/PlannedExercisePickerPage';
+import { ProgramDayPage } from './pages/ProgramDayPage';
+import { ProgramPage } from './pages/ProgramPage';
+import { ProgramsPage } from './pages/ProgramsPage';
+import { AnalysisPlaceholderPage, NotFoundPage } from './pages/SimplePages';
 import { TrainPage } from './pages/TrainPage';
 import { WorkoutDetailPage } from './pages/WorkoutDetailPage';
 import { WorkoutEditPage } from './pages/WorkoutEditPage';
@@ -31,7 +35,10 @@ const router = createHashRouter([
       { path: '/historik', element: <HistoryPage /> },
       { path: '/historik/:id', element: <WorkoutDetailPage /> },
       { path: '/historik/:id/redigera', element: <WorkoutEditPage /> },
-      { path: '/program', element: <ProgramPlaceholderPage /> },
+      { path: '/program', element: <ProgramsPage /> },
+      { path: '/program/:id', element: <ProgramPage /> },
+      { path: '/program/:id/dag/:dayId', element: <ProgramDayPage /> },
+      { path: '/program/:id/dag/:dayId/ovning', element: <PlannedExercisePickerPage /> },
       { path: '/analys', element: <AnalysisPlaceholderPage /> },
       { path: '/mer', element: <MorePage /> },
       { path: '/ovningar', element: <ExercisesPage /> },

@@ -1,12 +1,11 @@
 import { compact } from '../../domain/compact';
 import { normalizeName, sortExercises } from '../../domain/exercises';
 import { newId } from '../../domain/ids';
-import type { Exercise, ExerciseCategory } from '../../domain/types';
+import type { Exercise } from '../../domain/types';
 import { db } from '../db';
 
 export interface ExerciseInput {
   name: string;
-  category: ExerciseCategory;
   note?: string;
 }
 
@@ -22,7 +21,7 @@ function cleanInput(input: ExerciseInput): ExerciseInput {
   const name = input.name.trim().replace(/\s+/g, ' ');
   if (!name) throw new Error('Övningen måste ha ett namn.');
   const note = input.note?.trim();
-  return { name, category: input.category, note: note ? note : undefined };
+  return { name, note: note ? note : undefined };
 }
 
 async function assertUniqueName(name: string, exceptId?: string) {

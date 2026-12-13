@@ -1,6 +1,6 @@
 /**
  * Skapa eller redigera en övning. Övningar kan inte tas bort (de kan finnas i
- * historiken), men namn, kategori och anteckning kan ändras när som helst –
+ * historiken), men namn och anteckning kan ändras när som helst –
  * ändringen syns då även i gamla pass.
  */
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -8,8 +8,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { PageHeader } from '../components/PageHeader';
 import { countExerciseUsage, createExercise, getExercise, updateExercise } from '../db/repositories/exercises';
-import { CATEGORY_LABELS, CATEGORY_ORDER } from '../domain/exercises';
-import type { Exercise, ExerciseCategory } from '../domain/types';
+import type { Exercise } from '../domain/types';
 import { useBack } from '../hooks/useBack';
 
 export function ExerciseFormPage() {
@@ -32,7 +31,6 @@ export function ExerciseFormPage() {
 function ExerciseForm({ existing }: { existing: Exercise | undefined }) {
   const goBack = useBack('/ovningar');
   const [name, setName] = useState(existing?.name ?? '');
-  const [category, setCategory] = useState<ExerciseCategory>(existing?.category ?? 'accessory');
   const [note, setNote] = useState(existing?.note ?? '');
   const [error, setError] = useState<string | null>(null);
   const usage = useLiveQuery(async () => (existing ? countExerciseUsage(existing.id) : 0), [existing?.id]);
@@ -40,7 +38,7 @@ function ExerciseForm({ existing }: { existing: Exercise | undefined }) {
   const save = async () => {
     try {
       setError(null);
-      const input = { name, category, note };
+      const input = { name, note };
       if (existing) await updateExercise(existing.id, input);
       else await createExercise(input);
       goBack();
@@ -70,16 +68,6 @@ function ExerciseForm({ existing }: { existing: Exercise | undefined }) {
             enterKeyHint="done"
           />
         </label>
-        <div className="field">
-          <span>Kategori</span>
-          <div className="segmented grid-2">
-            {CATEGORY_ORDER.map((c) => (
-              <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
-                {CATEGORY_LABELS[c]}
-              </button>
-            ))}
-          </div>
-        </div>
         <label className="field">
           <span>Anteckning (valfri)</span>
           <textarea

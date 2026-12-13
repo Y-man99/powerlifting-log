@@ -1,64 +1,43 @@
-import type { Exercise, ExerciseCategory } from './types';
+import type { Exercise } from './types';
 
-export const CATEGORY_ORDER: readonly ExerciseCategory[] = ['squat', 'bench', 'deadlift', 'accessory'];
-
-export const CATEGORY_LABELS: Record<ExerciseCategory, string> = {
-  squat: 'Knäböj',
-  bench: 'Bänkpress',
-  deadlift: 'Marklyft',
-  accessory: 'Assistans',
-};
+/** Tävlingslyften, i den ordning de visas överst i listor. */
+export const COMPETITION_LIFTS = ['Knäböj', 'Bänkpress', 'Marklyft'] as const;
 
 /** Normaliserar ett namn för jämförelse ("  Pausbänk " == "pausbänk"). */
 export function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('sv-SE');
 }
 
-/** Tävlingslyftet i en kategori heter samma sak som kategorin ("Knäböj" i "Knäböj"). */
-function isCompetitionLift(e: Pick<Exercise, 'name' | 'category'>): boolean {
-  return e.category !== 'accessory' && normalizeName(e.name) === normalizeName(CATEGORY_LABELS[e.category]);
+const competitionRank = new Map(COMPETITION_LIFTS.map((name, i) => [normalizeName(name), i]));
+
+/** Sorterar med tävlingslyften först (knäböj, bänk, mark) och resten i bokstavsordning. */
+export function sortExercises<T extends Pick<Exercise, 'name'>>(list: readonly T[]): T[] {
+  const rank = (e: T) => competitionRank.get(normalizeName(e.name)) ?? COMPETITION_LIFTS.length;
+  return [...list].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'sv-SE'));
 }
 
-/** Sorterar per kategori, med tävlingslyftet först och sedan i bokstavsordning. */
-export function sortExercises<T extends Pick<Exercise, 'name' | 'category'>>(list: readonly T[]): T[] {
-  return [...list].sort(
-    (a, b) =>
-      CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) ||
-      Number(isCompetitionLift(b)) - Number(isCompetitionLift(a)) ||
-      a.name.localeCompare(b.name, 'sv-SE'),
-  );
-}
+/** Förinstallerade övningar när databasen skapas. */
+export const SEED_EXERCISES: readonly { name: string }[] = COMPETITION_LIFTS.map((name) => ({ name }));
 
-export function groupByCategory<T extends Pick<Exercise, 'name' | 'category'>>(
-  list: readonly T[],
-): { category: ExerciseCategory; label: string; items: T[] }[] {
-  const sorted = sortExercises(list);
-  return CATEGORY_ORDER.map((category) => ({
-    category,
-    label: CATEGORY_LABELS[category],
-    items: sorted.filter((e) => e.category === category),
-  })).filter((g) => g.items.length > 0);
-}
-
-/** Förinstallerade övningar. De tre tävlingslyften först i varje grupp. */
-export const SEED_EXERCISES: readonly { name: string; category: ExerciseCategory; note?: string }[] = [
-  { name: 'Knäböj', category: 'squat', note: 'Tävlingsknäböj' },
-  { name: 'Pausknäböj', category: 'squat' },
-  { name: 'Tempoknäböj', category: 'squat' },
-  { name: 'Highbar-knäböj', category: 'squat' },
-  { name: 'Frontböj', category: 'squat' },
-  { name: 'Bänkpress', category: 'bench', note: 'Tävlingsbänk' },
-  { name: 'Pausbänk (lång paus)', category: 'bench' },
-  { name: 'Tempobänk', category: 'bench' },
-  { name: 'Smal bänkpress', category: 'bench' },
-  { name: 'Larsenpress', category: 'bench' },
-  { name: 'Marklyft', category: 'deadlift', note: 'Tävlingsmark' },
-  { name: 'Deficitmark', category: 'deadlift' },
-  { name: 'Pausmark', category: 'deadlift' },
-  { name: 'Blockmark', category: 'deadlift' },
-  { name: 'Rumänsk marklyft', category: 'deadlift' },
-  { name: 'Militärpress', category: 'accessory' },
-  { name: 'Skivstångsrodd', category: 'accessory' },
-  { name: 'Chins', category: 'accessory' },
-  { name: 'Dips', category: 'accessory' },
+/**
+ * Övningar som tidigare versioner av appen förinstallerade. Används av
+ * databasmigreringen för att städa bort de som aldrig har använts.
+ */
+export const LEGACY_SEED_NAMES: readonly string[] = [
+  'Pausknäböj',
+  'Tempoknäböj',
+  'Highbar-knäböj',
+  'Frontböj',
+  'Pausbänk (lång paus)',
+  'Tempobänk',
+  'Smal bänkpress',
+  'Larsenpress',
+  'Deficitmark',
+  'Pausmark',
+  'Blockmark',
+  'Rumänsk marklyft',
+  'Militärpress',
+  'Skivstångsrodd',
+  'Chins',
+  'Dips',
 ];

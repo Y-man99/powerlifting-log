@@ -1,5 +1,6 @@
 import { formatNumber } from '../domain/format';
 import { formatIntensity } from '../domain/intensity';
+import { formatPlannedSnapshot } from '../domain/prescription';
 import type { WorkoutSet } from '../domain/types';
 
 interface Props {
@@ -25,6 +26,7 @@ export function SetRow({ index, set, onOpen, onToggle }: Props) {
           <span className="set-intensity">{formatIntensity(set.intensityKind, set.intensityValue)}</span>
         )}
         {!set.countsInVolume && <span className="badge">Ej volym</span>}
+        {set.planned && <span className="set-plan">Plan: {formatPlannedSnapshot(set.planned)}</span>}
       </button>
       <button
         type="button"

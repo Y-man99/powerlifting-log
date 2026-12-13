@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { Dialog, type DialogAction } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
+import { ProgramDayLabel } from '../components/ProgramDayLabel';
 import { WorkoutDetailsForm } from '../components/WorkoutDetailsForm';
 import { WorkoutEditor } from '../components/WorkoutEditor';
 import { countUnfinishedSets, deleteWorkout, finishWorkout, loadWorkoutDetail } from '../db/repositories/workouts';
@@ -57,6 +58,7 @@ export function ActiveWorkoutPage() {
         }
       />
 
+      <ProgramDayLabel workout={detail.workout} />
       <div className="stats" style={{ margin: '0 4px 16px' }}>
         <span>
           Start <strong>{formatTime(detail.workout.startedAt)}</strong>

@@ -883,3 +883,135 @@ textarea.input {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Program (fas 2)
+   ========================================================================== */
+
+/* Planen visas under setets värden: "Plan: 5 @ RPE 8 · 80 %". */
+.set-row-main {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding-block: 6px;
+}
+
+.set-plan {
+  flex-basis: 100%;
+  padding-left: 36px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.program-label {
+  margin: 0 4px 10px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.badge.accent {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.badge.success {
+  background: var(--success);
+  color: var(--success-text);
+}
+
+.badge.warning {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.list-item .badge {
+  flex: none;
+}
+
+.day-row.rest .list-item-title,
+.day-row.rest .list-item-sub {
+  color: var(--text-muted);
+}
+
+.day-row.today {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.week-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.week-tabs button {
+  flex: none;
+  min-width: 52px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.week-tabs button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.group-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-row:active {
+  background: var(--surface-3);
+}
+
+.grid-2-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.btn.grow {
+  flex: 1;
+}
+
+.missed {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.missed-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.missed-row .chevron {
+  margin-left: auto;
+}

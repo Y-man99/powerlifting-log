@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { Dialog } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
+import { ProgramDayLabel } from '../components/ProgramDayLabel';
 import { deleteWorkout, loadWorkoutDetail } from '../db/repositories/workouts';
 import { formatDate, formatDuration, formatKg, formatNumber, formatTime, formatVolume } from '../domain/format';
 import { formatEquivalent, formatIntensity } from '../domain/intensity';
@@ -35,6 +36,7 @@ export function WorkoutDetailPage() {
         }
       />
 
+      <ProgramDayLabel workout={detail.workout} />
       <div className="stats" style={{ margin: '0 4px 16px' }}>
         <span>
           {formatTime(workout.startedAt)}–{formatTime(workout.endedAt)}

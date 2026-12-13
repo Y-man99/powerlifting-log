@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
 import { PageHeader } from '../components/PageHeader';
+import { TodayProgramCard } from '../components/TodayProgramCard';
 import { getActiveWorkout, listWorkoutSummaries, startFreeWorkout } from '../db/repositories/workouts';
 import { formatDate, formatDuration, formatTime, formatVolume } from '../domain/format';
 import { useNow } from '../hooks/useNow';
@@ -30,9 +31,12 @@ export function TrainPage() {
             <span className="btn primary block big">Fortsätt passet</span>
           </Link>
         ) : (
-          <button type="button" className="btn primary big block" onClick={() => void start()}>
-            Starta fritt pass
-          </button>
+          <>
+            <TodayProgramCard />
+            <button type="button" className="btn big block" onClick={() => void start()}>
+              Starta fritt pass
+            </button>
+          </>
         )}
 
         {latest && (

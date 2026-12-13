@@ -21,7 +21,6 @@ const position = z.number().int().nonnegative();
 const kg = z.number().nonnegative().finite();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum måste ha formatet ÅÅÅÅ-MM-DD');
 
-export const exerciseCategorySchema = z.enum(['squat', 'bench', 'deadlift', 'accessory']);
 export const intensityKindSchema = z.enum(['rpe', 'rir']);
 
 /**
@@ -51,7 +50,6 @@ function intensityCheck(
 export const exerciseSchema = z.object({
   id,
   name: z.string().min(1),
-  category: exerciseCategorySchema,
   note: z.string().optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -90,10 +88,14 @@ export const workoutExerciseSchema = z.object({
  */
 export const plannedSnapshotSchema = z
   .object({
+    /** Vilken grupp i planen setet kom från (0 = första raden, t.ex. toppsetet). */
+    group: z.number().int().nonnegative().optional(),
     reps: z.number().int().nonnegative().optional(),
     weightKg: kg.optional(),
     /** Fri procentsats, t.ex. 80 för "80 %". Vad den är procent av bestämmer du själv. */
     percent: z.number().finite().optional(),
+    /** Vikt relativt föregående grupp, t.ex. −10 för "−10 %". */
+    relativePercent: z.number().finite().optional(),
     intensityKind: intensityKindSchema.optional(),
     intensityValue: z.number().optional(),
   })

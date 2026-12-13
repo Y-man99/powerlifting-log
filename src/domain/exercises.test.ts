@@ -1,30 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { groupByCategory, normalizeName, sortExercises } from './exercises';
+import { normalizeName, sortExercises } from './exercises';
 
 describe('övningar', () => {
-  it('sorterar per kategori med tävlingslyftet först', () => {
+  it('sorterar tävlingslyften först och resten i bokstavsordning', () => {
     const sorted = sortExercises([
-      { name: 'Militärpress', category: 'accessory' },
-      { name: 'Tempoknäböj', category: 'squat' },
-      { name: 'Frontböj', category: 'squat' },
-      { name: 'Knäböj', category: 'squat' },
-      { name: 'Deficitmark', category: 'deadlift' },
-      { name: 'Marklyft', category: 'deadlift' },
+      { name: 'Militärpress' },
+      { name: 'Marklyft' },
+      { name: 'Deficitmark' },
+      { name: 'Bänkpress' },
+      { name: 'Knäböj' },
+      { name: 'Ärtpress' },
     ]);
     expect(sorted.map((e) => e.name)).toEqual([
       'Knäböj',
-      'Frontböj',
-      'Tempoknäböj',
+      'Bänkpress',
       'Marklyft',
       'Deficitmark',
       'Militärpress',
+      'Ärtpress',
     ]);
-  });
-
-  it('grupperar och hoppar över tomma kategorier', () => {
-    const groups = groupByCategory([{ name: 'Bänkpress', category: 'bench' }]);
-    expect(groups).toHaveLength(1);
-    expect(groups[0]?.label).toBe('Bänkpress');
   });
 
   it('jämför namn utan hänsyn till skiftläge och extra mellanslag', () => {
