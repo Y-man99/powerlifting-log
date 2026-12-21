@@ -12,6 +12,7 @@ import { e1rmSeries, repRecords, weeklyVolume, type E1rmPoint, type WeekVolume }
 import { roundOneRm } from '../domain/e1rm';
 import { formatDate, formatNumber, formatVolume } from '../domain/format';
 import { formatSetCompact } from '../domain/setFormat';
+import { SIDE_LABEL } from '../domain/sides';
 import { useNow } from '../hooks/useNow';
 
 const PERIODS = [
@@ -285,6 +286,7 @@ export function AnalysisPage() {
                     <td>
                       <strong>{formatNumber(r.weightKg)} kg</strong>
                       {r.actualReps > r.reps && <span className="muted"> ({r.actualReps} reps)</span>}
+                      {r.side && <span className="muted"> {SIDE_LABEL[r.side]}</span>}
                     </td>
                     <td>
                       <Link to={`/historik/${r.workoutId}`}>{formatDate(r.startedAt)}</Link>

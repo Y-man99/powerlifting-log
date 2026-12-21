@@ -5,6 +5,7 @@ import { adjustSetNumber, deleteSet, toggleSetCompleted, updateSet } from '../db
 import { useSettings } from '../hooks/useSettings';
 import { roundOneRm, setOneRm } from '../domain/e1rm';
 import { formatNumber } from '../domain/format';
+import { SIDE_LABEL } from '../domain/sides';
 import type { WorkoutSet } from '../domain/types';
 import { IntensityPicker } from './IntensityPicker';
 import { NumberStepper } from './NumberStepper';
@@ -24,7 +25,7 @@ export function SetEditorSheet({ set, setNumber, exerciseName, onClose }: Props)
   const done = set.completedAt !== undefined;
 
   return (
-    <Sheet open title={`${exerciseName} – set ${setNumber}`} onClose={onClose}>
+    <Sheet open title={`${exerciseName} – set ${setNumber}${set.side ? ` ${SIDE_LABEL[set.side]}` : ''}`} onClose={onClose}>
       <div className="stack" style={{ gap: 18 }}>
         <NumberStepper
           label="Vikt (kg)"

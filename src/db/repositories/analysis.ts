@@ -5,6 +5,7 @@
 import { findPrs, type HistorySet, type PrKind } from '../../domain/analysis';
 import { buildSetsCsv, type CsvSetRow } from '../../domain/csv';
 import { sortExercises } from '../../domain/exercises';
+import { numberSets } from '../../domain/sides';
 import type { Exercise } from '../../domain/types';
 import { db } from '../db';
 
@@ -87,12 +88,14 @@ export async function exportSetsCsv(): Promise<string> {
       const day = days.find((d) => d.programId === w.programId && d.dayNumber === w.programDayNumber);
       if (program) programLabel = `${program.name} · Dag ${w.programDayNumber}${day?.name ? ` – ${day.name}` : ''}`;
     }
-    (setsByWe.get(we.id) ?? []).sort(byPosition).forEach((set, i) =>
+    const weSets = (setsByWe.get(we.id) ?? []).sort(byPosition);
+    const numbers = numberSets(weSets);
+    weSets.forEach((set, i) =>
       rows.push({
         startedAt: w.startedAt,
         programLabel,
         exerciseName: exerciseMap.get(we.exerciseId)?.name ?? 'Okänd övning',
-        setNumber: i + 1,
+        setNumber: numbers[i] ?? i + 1,
         set,
       }),
     );

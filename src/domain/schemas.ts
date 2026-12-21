@@ -51,6 +51,8 @@ export const exerciseSchema = z.object({
   id,
   name: z.string().min(1),
   note: z.string().optional(),
+  /** En sida i taget: varje set loggas separat för vänster och höger. */
+  unilateral: z.boolean().optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });
@@ -103,11 +105,16 @@ export const plannedSnapshotSchema = z
   })
   .superRefine(intensityCheck);
 
+/** Sida för set i unilaterala övningar. */
+export const setSideSchema = z.enum(['left', 'right']);
+
 export const workoutSetSchema = z
   .object({
     id,
     workoutExerciseId: id,
     position,
+    /** Bara för unilaterala övningar. Saknas = båda sidorna samtidigt. */
+    side: setSideSchema.optional(),
     weightKg: kg.optional(),
     reps: z.number().int().nonnegative().optional(),
     /** Vilken skala du använde för just det här setet. */

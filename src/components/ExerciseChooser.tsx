@@ -14,6 +14,7 @@ interface Props {
 export function ExerciseChooser({ onPick }: Props) {
   const exercises = useLiveQuery(listExercises) ?? [];
   const [query, setQuery] = useState('');
+  const [unilateral, setUnilateral] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +35,7 @@ export function ExerciseChooser({ onPick }: Props) {
   const createAndPick = async () => {
     try {
       setError(null);
-      await pick(await createExercise({ name: query }));
+      await pick(await createExercise({ name: query, unilateral }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -51,9 +52,15 @@ export function ExerciseChooser({ onPick }: Props) {
       />
 
       {query.trim() && !exactMatch && (
-        <button type="button" className="btn primary block" disabled={busy} onClick={() => void createAndPick()}>
-          + Skapa "{query.trim()}"
-        </button>
+        <div className="card stack">
+          <label className="checkbox-row">
+            <input type="checkbox" checked={unilateral} onChange={(e) => setUnilateral(e.target.checked)} />
+            <span>Unilateral</span>
+          </label>
+          <button type="button" className="btn primary block" disabled={busy} onClick={() => void createAndPick()}>
+            + Skapa "{query.trim()}"
+          </button>
+        </div>
       )}
       {error && <div className="error-box">{error}</div>}
 
@@ -63,6 +70,7 @@ export function ExerciseChooser({ onPick }: Props) {
             <button key={e.id} type="button" className="list-item" disabled={busy} onClick={() => void pick(e.id)}>
               <div className="list-item-main">
                 <span className="list-item-title">{e.name}</span>
+                {e.unilateral && <span className="list-item-sub">Unilateral</span>}
                 {e.note && <span className="list-item-sub">{e.note}</span>}
               </div>
               <span className="chevron">+</span>

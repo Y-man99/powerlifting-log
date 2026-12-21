@@ -20,6 +20,8 @@ interface Props {
   group: PlannedSetGroup | undefined;
   /** Första raden kan inte ha relativ vikt (det finns ingen rad före). */
   isFirst: boolean;
+  /** Unilateral övning: antalet set gäller varje sida. */
+  perSide: boolean;
   canDelete: boolean;
   onClose: () => void;
 }
@@ -38,15 +40,15 @@ const DEFAULT_LOAD: Record<PlannedLoad['kind'], PlannedLoad> = {
   relative: { kind: 'relative', value: -10 },
 };
 
-export function SetGroupSheet({ group, isFirst, canDelete, onClose }: Props) {
+export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: Props) {
   if (!group) return null;
   const update = (patch: Parameters<typeof updateSetGroup>[1]) => void updateSetGroup(group.id, patch);
   const load = group.load;
 
   return (
-    <Sheet open title={formatSetGroup(group)} onClose={onClose}>
+    <Sheet open title={formatSetGroup(group, perSide)} onClose={onClose}>
       <div className="stack">
-        <RangeEditor group={group} field="sets" label="Set" example="3–4" />
+        <RangeEditor group={group} field="sets" label={perSide ? 'Set per sida' : 'Set'} example="3–4" />
         <RangeEditor group={group} field="reps" label="Reps" example="8–10" />
 
         <IntensityPicker

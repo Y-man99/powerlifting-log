@@ -21,6 +21,7 @@ export/import, träningsprogram och analys (e1RM, grafer, personliga rekord och 
 4. [Installera på Android](#4-installera-på-android)
 5. [Flytta data mellan telefoner (export/import)](#5-flytta-data-mellan-telefoner-exportimport)
    - [Träningsprogram](#träningsprogram)
+   - [Unilaterala övningar](#unilaterala-övningar)
    - [Analys](#analys)
    - [CSV till Excel](#csv-till-excel)
 6. [Viktigt om din data](#6-viktigt-om-din-data)
@@ -177,6 +178,16 @@ under ett pågående pass.
 
 Nästa block gör du med **Kopiera till nytt block …**. Hela programmet kopieras, och sedan
 ändrar du det som ska vara annorlunda.
+
+### Unilaterala övningar
+
+Kryssa i **Unilateral** när du skapar en övning, eller ändra det senare under
+**Mer → Övningar**. I passet får övningen ett set för vänster och ett för höger: 1V, 1H, 2V, 2H.
+Varje sida har egen vikt, reps, RPE och bock, och **+ Set** lägger till ett set per sida.
+
+- I program gäller antalet set per sida: `3 × 10 · per sida` ger 3 set vänster och 3 set höger.
+- Volym och antal set räknar båda sidorna. Rekord (**PR**) jämförs med samma sida.
+- Valet gäller nya set. Redan loggade set ändras inte.
 
 ### Analys
 

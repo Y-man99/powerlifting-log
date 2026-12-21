@@ -19,6 +19,7 @@ import { getPlanSummary } from '../db/repositories/programs';
 import { loadWorkoutPrs } from '../db/repositories/analysis';
 import { formatDate } from '../domain/format';
 import { summarizeSets } from '../domain/setFormat';
+import { formatSetNumber, numberSets } from '../domain/sides';
 import { Dialog } from './Overlays';
 import { SetEditorSheet } from './SetEditorSheet';
 import { ReorderSheet } from './ReorderSheet';
@@ -36,11 +37,11 @@ export function WorkoutEditor({ detail }: Props) {
   const prs = useLiveQuery(() => loadWorkoutPrs(detail.workout.id), [detail.workout.id]);
 
   // Leta upp setet som är öppet i bottenarket (läses färskt från databasen).
-  let editing: { set: WorkoutExerciseDetail['sets'][number]; index: number; name: string } | undefined;
+  let editing: { set: WorkoutExerciseDetail['sets'][number]; setNumber: number; name: string } | undefined;
   for (const ex of detail.exercises) {
     const index = ex.sets.findIndex((s) => s.id === editingSetId);
     const set = ex.sets[index];
-    if (set) editing = { set, index, name: ex.exercise?.name ?? 'Övning' };
+    if (set) editing = { set, setNumber: numberSets(ex.sets)[index] ?? index + 1, name: ex.exercise?.name ?? 'Övning' };
   }
 
   return (
@@ -80,7 +81,7 @@ export function WorkoutEditor({ detail }: Props) {
       />
       <SetEditorSheet
         set={editing?.set}
-        setNumber={(editing?.index ?? 0) + 1}
+        setNumber={editing?.setNumber ?? 1}
         exerciseName={editing?.name ?? ''}
         onClose={() => setEditingSetId(null)}
       />
@@ -99,6 +100,7 @@ interface CardProps {
 
 function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: CardProps) {
   const { workoutExercise: we, exercise, sets } = detail;
+  const setNumbers = numberSets(sets);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(we.notes));
   const [notes, setNotes] = useState(we.notes ?? '');
@@ -167,7 +169,7 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: Ca
         {sets.map((set, index) => (
           <SetRow
             key={set.id}
-            index={index}
+            label={formatSetNumber(setNumbers[index] ?? index + 1, set.side)}
             set={set}
             pr={prs?.has(set.id)}
             onOpen={() => onOpenSet(set.id)}
@@ -178,7 +180,7 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: Ca
       {/* Nya set kopierar föregående. Oftast stämmer det och det räcker att
           bocka av – tryck på raden om något ska ändras. */}
       <button type="button" className="btn block add-set-btn" onClick={() => void addSet(we.id)}>
-        + Set {sets.length > 0 && <span className="muted small">(kopierar föregående)</span>}
+        + Set {sets.length > 0 && <span className="muted small">{exercise?.unilateral ? '(vänster och höger)' : '(kopierar föregående)'}</span>}
       </button>
 
       <Dialog

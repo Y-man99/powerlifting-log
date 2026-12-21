@@ -4,7 +4,8 @@ import { formatPlannedSnapshot } from '../domain/prescription';
 import type { WorkoutSet } from '../domain/types';
 
 interface Props {
-  index: number;
+  /** "1", eller "1V"/"1H" för unilaterala övningar. */
+  label: string;
   set: WorkoutSet;
   /** Setet slog ett personligt rekord. */
   pr?: boolean;
@@ -13,12 +14,12 @@ interface Props {
 }
 
 /** En rad i passet. Tryck på raden för att ändra, på bocken för att bocka av. */
-export function SetRow({ index, set, pr, onOpen, onToggle }: Props) {
+export function SetRow({ label, set, pr, onOpen, onToggle }: Props) {
   const done = set.completedAt !== undefined;
   return (
     <div className={`set-row ${done ? 'done' : ''}`}>
-      <button type="button" className="set-row-main" onClick={onOpen} aria-label={`Ändra set ${index + 1}`}>
-        <span className="set-num">{index + 1}</span>
+      <button type="button" className="set-row-main" onClick={onOpen} aria-label={`Ändra set ${label}`}>
+        <span className="set-num">{label}</span>
         <span className="set-values">
           {set.weightKg !== undefined ? formatNumber(set.weightKg) : '–'}
           <span className="x">kg ×</span>
@@ -35,7 +36,7 @@ export function SetRow({ index, set, pr, onOpen, onToggle }: Props) {
         type="button"
         className="check-btn"
         aria-pressed={done}
-        aria-label={done ? `Ångra set ${index + 1}` : `Bocka av set ${index + 1}`}
+        aria-label={done ? `Ångra set ${label}` : `Bocka av set ${label}`}
         onClick={onToggle}
       >
         ✓

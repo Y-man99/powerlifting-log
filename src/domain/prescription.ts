@@ -37,6 +37,8 @@ export function formatSetGroup(
     PlannedSetGroup,
     'setCount' | 'setCountMax' | 'reps' | 'repsMax' | 'intensityKind' | 'intensityValue' | 'load'
   >,
+  /** Unilateral övning: antalet set gäller varje sida. */
+  perSide = false,
 ): string {
   const parts = [`${formatRange(group.setCount, group.setCountMax)} × ${formatRange(group.reps, group.repsMax)}`];
   if (group.intensityKind !== undefined && group.intensityValue !== undefined) {
@@ -44,6 +46,7 @@ export function formatSetGroup(
   }
   const load = formatLoad(group.load);
   if (load) parts.push(load);
+  if (perSide) parts.push('per sida');
   return parts.join(' · ');
 }
 
@@ -112,7 +115,7 @@ export function expandSetGroups(groups: readonly PlannedSetGroup[]): ExpandedSet
   return out;
 }
 
-type RelativeSet = Pick<WorkoutSet, 'id' | 'position' | 'weightKg' | 'completedAt' | 'planned'>;
+type RelativeSet = Pick<WorkoutSet, 'id' | 'position' | 'weightKg' | 'completedAt' | 'planned' | 'side'>;
 
 /**
  * Räknar om vikten på backoff-set ("−10 %") utifrån föregående grupps vikt.
@@ -121,10 +124,26 @@ type RelativeSet = Pick<WorkoutSet, 'id' | 'position' | 'weightKg' | 'completedA
  * - Bara grupper EFTER `changedGroup` räknas om, så att ett backoff-set som du
  *   själv har ändrat inte skrivs över av sig självt.
  * - Basen är vikten på det sista setet (med vikt) i föregående grupp.
+ * - Unilaterala övningar räknas var sida för sig.
  *
  * Returnerar de set som ska få ny vikt.
  */
 export function recomputeRelativeWeights(
+  sets: readonly RelativeSet[],
+  changedGroup: number,
+  step: number,
+): { id: string; weightKg: number }[] {
+  const sides = new Set(sets.map((s) => s.side));
+  return [...sides].flatMap((side) =>
+    recomputeOneSide(
+      sets.filter((s) => s.side === side),
+      changedGroup,
+      step,
+    ),
+  );
+}
+
+function recomputeOneSide(
   sets: readonly RelativeSet[],
   changedGroup: number,
   step: number,

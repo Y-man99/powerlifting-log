@@ -8,6 +8,7 @@
 import { roundOneRm, setOneRm } from './e1rm';
 import { toIsoDate } from './format';
 import { formatPlannedSnapshot } from './prescription';
+import { SIDE_LABEL } from './sides';
 import type { WorkoutSet } from './types';
 
 export interface CsvSetRow {
@@ -33,6 +34,7 @@ export const CSV_COLUMNS = [
   'Räknas i volym',
   'Utfört',
   'Plan',
+  'Sida',
 ] as const;
 
 /** Decimalkomma, inga tusentalsavgränsare: 142.5 → "142,5". */
@@ -70,6 +72,7 @@ export function buildSetsCsv(rows: readonly CsvSetRow[]): string {
       s.countsInVolume ? 'ja' : 'nej',
       s.completedAt !== undefined ? 'ja' : 'nej',
       s.planned ? formatPlannedSnapshot(s.planned) : '',
+      s.side ? SIDE_LABEL[s.side] : '',
     ];
     lines.push(cells.map(csvField).join(';'));
   }

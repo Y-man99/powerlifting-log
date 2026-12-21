@@ -9,8 +9,9 @@ import { compact } from '../../domain/compact';
 import { newId } from '../../domain/ids';
 import { toRpe } from '../../domain/intensity';
 import { expandSetGroups, recomputeRelativeWeights } from '../../domain/prescription';
+import { setsForSide, sidesFor } from '../../domain/sides';
 import { completedSetCount, totalVolume } from '../../domain/volume';
-import type { Exercise, IntensityKind, Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
+import type { Exercise, IntensityKind, SetSide, Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
 import { db } from '../db';
 import { getSettings } from './settings';
 
@@ -160,6 +161,7 @@ export async function startPlannedWorkout(
   const lastByExercise = new Map(
     await Promise.all(pes.map(async (pe) => [pe.exerciseId, await getLastPerformance(pe.exerciseId)] as const)),
   );
+  const exercises = new Map((await db.exercises.bulkGet(pes.map((pe) => pe.exerciseId))).map((e) => [e?.id, e]));
 
   const workout: Workout = { id: newId(), startedAt: Date.now(), programId, programDayNumber: dayNumber };
   const wes: WorkoutExercise[] = [];
@@ -170,15 +172,26 @@ export async function startPlannedWorkout(
     wes.push(we);
     const last = lastByExercise.get(pe.exerciseId)?.sets ?? [];
     const expanded = expandSetGroups(groups.filter((g) => g.plannedExerciseId === pe.id));
-    const built = expanded.map((e, position) =>
-      buildSet(we.id, position, {
-        weightKg: e.weightKg ?? (e.planned.relativePercent === undefined ? (last[position] ?? last.at(-1))?.weightKg : undefined),
-        reps: e.reps,
-        intensityKind: e.intensityKind ?? settings.defaultIntensityKind,
-        intensityValue: e.intensityValue,
-        countsInVolume: true,
-      }),
-    ).map((s, idx) => ({ ...s, planned: expanded[idx]!.planned }));
+    // Unilateral övning: varje planerat set blir ett set per sida (V, H, V, H …).
+    const sides = sidesFor(exercises.get(pe.exerciseId)?.unilateral).map((side) => ({ side, last: setsForSide(last, side) }));
+    const built = expanded
+      .flatMap((e, n) =>
+        sides.map(({ side, last: prev }) => {
+          const suggested = e.planned.relativePercent === undefined ? (prev[n] ?? prev.at(-1))?.weightKg : undefined;
+          return { e, side, weightKg: e.weightKg ?? suggested };
+        }),
+      )
+      .map(({ e, side, weightKg }, position) => ({
+        ...buildSet(we.id, position, {
+          side,
+          weightKg,
+          reps: e.reps,
+          intensityKind: e.intensityKind ?? settings.defaultIntensityKind,
+          intensityValue: e.intensityValue,
+          countsInVolume: true,
+        }),
+        planned: e.planned,
+      }));
     // Räkna ut backoff-vikter utifrån de föreslagna vikterna.
     for (const { id, weightKg } of recomputeRelativeWeights(built, -1, settings.weightStepKg)) {
       const s = built.find((b) => b.id === id);
@@ -255,25 +268,22 @@ export async function deleteWorkout(workoutId: string): Promise<void> {
 
 /**
  * Lägger till en övning sist i passet, med ett första set ifyllt från förra
- * gången övningen gjordes (eller tomt om den aldrig gjorts).
+ * gången övningen gjordes (eller tomt om den aldrig gjorts). Unilaterala
+ * övningar får ett set för vänster och ett för höger.
  */
 export async function addExerciseToWorkout(workoutId: string, exerciseId: string): Promise<string> {
   const settings = await getSettings();
   const last = await getLastPerformance(exerciseId, workoutId);
-  const template = last?.sets[0];
+  const exercise = await db.exercises.get(exerciseId);
 
   return db.transaction('rw', db.workoutExercises, db.sets, async () => {
     const count = await db.workoutExercises.where('workoutId').equals(workoutId).count();
     const we: WorkoutExercise = { id: newId(), workoutId, exerciseId, position: count };
     await db.workoutExercises.add(we);
-    await db.sets.add(
-      buildSet(we.id, 0, {
-        weightKg: template?.weightKg,
-        reps: template?.reps,
-        intensityKind: template?.intensityKind ?? settings.defaultIntensityKind,
-        intensityValue: template?.intensityValue,
-        countsInVolume: template?.countsInVolume ?? true,
-      }),
+    await db.sets.bulkAdd(
+      sidesFor(exercise?.unilateral).map((side, i) =>
+        buildSet(we.id, i, copyValues(setsForSide(last?.sets ?? [], side)[0], side, settings.defaultIntensityKind)),
+      ),
     );
     return we.id;
   });
@@ -318,7 +328,22 @@ export async function updateWorkoutExerciseNotes(workoutExerciseId: string, note
 // Set
 // ---------------------------------------------------------------------------
 
-type SetValues = Pick<WorkoutSet, 'weightKg' | 'reps' | 'intensityKind' | 'intensityValue' | 'countsInVolume'>;
+type SetValues = Pick<
+  WorkoutSet,
+  'side' | 'weightKg' | 'reps' | 'intensityKind' | 'intensityValue' | 'countsInVolume'
+>;
+
+/** Värden till ett nytt set, kopierade från ett tidigare (om det finns). */
+function copyValues(from: WorkoutSet | undefined, side: SetSide | undefined, defaultKind: IntensityKind): SetValues {
+  return {
+    side,
+    weightKg: from?.weightKg,
+    reps: from?.reps,
+    intensityKind: from?.intensityKind ?? defaultKind,
+    intensityValue: from?.intensityValue,
+    countsInVolume: from?.countsInVolume ?? true,
+  };
+}
 
 /** Bygger ett set-objekt och räknar ut det normaliserade RPE-värdet. */
 function buildSet(workoutExerciseId: string, position: number, values: SetValues): WorkoutSet {
@@ -332,25 +357,30 @@ function withRpe(set: WorkoutSet): WorkoutSet {
   return compact({ ...set, rpe });
 }
 
-/** Lägger till ett set som kopierar föregående sets värden (inte avbockat). */
-export async function addSet(workoutExerciseId: string): Promise<string> {
+/**
+ * Lägger till ett set som kopierar föregående sets värden (inte avbockat).
+ * Unilaterala övningar får ett set per sida, kopierat från samma sida.
+ */
+export async function addSet(workoutExerciseId: string): Promise<void> {
   const settings = await getSettings();
-  return db.transaction('rw', db.sets, async () => {
+  await db.transaction('rw', db.sets, db.workoutExercises, db.exercises, async () => {
+    const we = await db.workoutExercises.get(workoutExerciseId);
+    if (!we) return;
+    const exercise = await db.exercises.get(we.exerciseId);
     const sets = (await db.sets.where('workoutExerciseId').equals(workoutExerciseId).toArray()).sort(byPosition);
-    const prev = sets[sets.length - 1];
-    const set = buildSet(workoutExerciseId, sets.length, {
-      weightKg: prev?.weightKg,
-      reps: prev?.reps,
-      intensityKind: prev?.intensityKind ?? settings.defaultIntensityKind,
-      intensityValue: prev?.intensityValue,
-      countsInVolume: prev?.countsInVolume ?? true,
-    });
-    await db.sets.add(set);
-    return set.id;
+    await db.sets.bulkAdd(
+      sidesFor(exercise?.unilateral).map((side, i) =>
+        buildSet(
+          workoutExerciseId,
+          sets.length + i,
+          copyValues(setsForSide(sets, side).at(-1), side, settings.defaultIntensityKind),
+        ),
+      ),
+    );
   });
 }
 
-export type SetPatch = Partial<SetValues> & { intensityKind?: IntensityKind };
+export type SetPatch = Partial<Omit<SetValues, 'side'>> & { intensityKind?: IntensityKind };
 
 /**
  * Uppdaterar ett set. Fält som sätts till undefined tas bort

@@ -32,13 +32,14 @@ function ExerciseForm({ existing }: { existing: Exercise | undefined }) {
   const goBack = useBack('/ovningar');
   const [name, setName] = useState(existing?.name ?? '');
   const [note, setNote] = useState(existing?.note ?? '');
+  const [unilateral, setUnilateral] = useState(existing?.unilateral ?? false);
   const [error, setError] = useState<string | null>(null);
   const usage = useLiveQuery(async () => (existing ? countExerciseUsage(existing.id) : 0), [existing?.id]);
 
   const save = async () => {
     try {
       setError(null);
-      const input = { name, note };
+      const input = { name, note, unilateral };
       if (existing) await updateExercise(existing.id, input);
       else await createExercise(input);
       goBack();
@@ -68,6 +69,10 @@ function ExerciseForm({ existing }: { existing: Exercise | undefined }) {
             enterKeyHint="done"
           />
         </label>
+        <label className="checkbox-row">
+          <input type="checkbox" checked={unilateral} onChange={(e) => setUnilateral(e.target.checked)} />
+          <span>Unilateral</span>
+        </label>
         <label className="field">
           <span>Anteckning (valfri)</span>
           <textarea
@@ -83,7 +88,7 @@ function ExerciseForm({ existing }: { existing: Exercise | undefined }) {
         </button>
         {existing && usage !== undefined && (
           <p className="muted small">
-            Används i {usage} pass. Ändrat namn syns även i gamla pass.
+            Används i {usage} pass. Ändrat namn syns även i gamla pass. Valet "Unilateral" gäller bara nya set.
           </p>
         )}
       </form>

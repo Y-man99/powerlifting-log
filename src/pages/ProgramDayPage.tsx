@@ -54,11 +54,11 @@ function DayView({ program: detail, day }: ViewProps) {
   const [activeWorkoutId, setActiveWorkoutId] = useState<string | null>(null);
   const backTo = `/program/${program.id}`;
 
-  let editing: { group: PlannedExerciseDetail['groups'][number]; isFirst: boolean; count: number } | undefined;
+  let editing: { group: PlannedExerciseDetail['groups'][number]; isFirst: boolean; count: number; perSide: boolean } | undefined;
   for (const ex of day.exercises) {
     const i = ex.groups.findIndex((g) => g.id === editingGroupId);
     const group = ex.groups[i];
-    if (group) editing = { group, isFirst: i === 0, count: ex.groups.length };
+    if (group) editing = { group, isFirst: i === 0, count: ex.groups.length, perSide: ex.exercise?.unilateral ?? false };
   }
 
   const start = async () => {
@@ -160,6 +160,7 @@ function DayView({ program: detail, day }: ViewProps) {
       <SetGroupSheet
         group={editing?.group}
         isFirst={editing?.isFirst ?? true}
+        perSide={editing?.perSide ?? false}
         canDelete={(editing?.count ?? 0) > 1}
         onClose={() => setEditingGroupId(null)}
       />
@@ -281,7 +282,7 @@ function PlannedExerciseCard({ detail, isFirst, isLast, onOpenGroup }: CardProps
       <div className="set-list">
         {groups.map((g) => (
           <button key={g.id} type="button" className="group-row" onClick={() => onOpenGroup(g.id)}>
-            {formatSetGroup(g)}
+            {formatSetGroup(g, exercise?.unilateral)}
             <span className="chevron">›</span>
           </button>
         ))}

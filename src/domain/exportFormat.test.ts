@@ -12,7 +12,7 @@ import {
 function sampleData(): ExportData {
   return {
     exercises: [
-      { id: 'ex-squat', name: 'Knäböj', note: 'Tävling', createdAt: 1, updatedAt: 2 },
+      { id: 'ex-squat', name: 'Knäböj', note: 'Tävling', unilateral: true, createdAt: 1, updatedAt: 2 },
       { id: 'ex-bench', name: 'Pausbänk (lång paus)', createdAt: 1, updatedAt: 1 },
     ],
     workouts: [

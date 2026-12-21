@@ -481,5 +481,8 @@ export async function getPlanSummary(plannedExerciseId: string): Promise<string 
   const groups = (await db.plannedSetGroups.where('plannedExerciseId').equals(plannedExerciseId).toArray()).sort(
     byPosition,
   );
-  return groups.length > 0 ? groups.map(formatSetGroup).join(', ') : null;
+  if (groups.length === 0) return null;
+  const pe = await db.plannedExercises.get(plannedExerciseId);
+  const exercise = pe && (await db.exercises.get(pe.exerciseId));
+  return groups.map((g) => formatSetGroup(g, exercise?.unilateral)).join(', ');
 }

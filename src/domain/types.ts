@@ -13,6 +13,7 @@ import type {
   plannedSnapshotSchema,
   programDaySchema,
   programSchema,
+  setSideSchema,
   settingRowSchema,
   workoutExerciseSchema,
   workoutSchema,
@@ -25,6 +26,7 @@ export type Exercise = z.infer<typeof exerciseSchema>;
 export type Workout = z.infer<typeof workoutSchema>;
 export type WorkoutExercise = z.infer<typeof workoutExerciseSchema>;
 export type PlannedSnapshot = z.infer<typeof plannedSnapshotSchema>;
+export type SetSide = z.infer<typeof setSideSchema>;
 export type WorkoutSet = z.infer<typeof workoutSetSchema>;
 
 export type Program = z.infer<typeof programSchema>;

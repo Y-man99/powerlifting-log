@@ -7,6 +7,7 @@ import { ProgramDayLabel } from '../components/ProgramDayLabel';
 import { loadWorkoutPrs } from '../db/repositories/analysis';
 import { deleteWorkout, loadWorkoutDetail } from '../db/repositories/workouts';
 import { roundOneRm, setOneRm } from '../domain/e1rm';
+import { formatSetNumber, numberSets } from '../domain/sides';
 import { formatDate, formatDuration, formatKg, formatNumber, formatTime, formatVolume } from '../domain/format';
 import { formatEquivalent, formatIntensity } from '../domain/intensity';
 import type { WorkoutSet } from '../domain/types';
@@ -82,7 +83,7 @@ export function WorkoutDetailPage() {
             )}
             <div className="set-summary">
               {sets.map((s, i) => (
-                <SetLine key={s.id} n={i + 1} set={s} pr={prs?.has(s.id) ?? false} />
+                <SetLine key={s.id} n={formatSetNumber(numberSets(sets)[i] ?? i + 1, s.side)} set={s} pr={prs?.has(s.id) ?? false} />
               ))}
             </div>
           </section>
@@ -113,7 +114,7 @@ export function WorkoutDetailPage() {
   );
 }
 
-function SetLine({ n, set, pr }: { n: number; set: WorkoutSet; pr: boolean }) {
+function SetLine({ n, set, pr }: { n: string; set: WorkoutSet; pr: boolean }) {
   const { intensityKind, intensityValue } = set;
   const e1rm = set.completedAt !== undefined ? setOneRm(set) : undefined;
   return (

@@ -23,6 +23,7 @@ export function ExercisesPage() {
           <Link key={e.id} to={`/ovningar/${e.id}`} className="list-item">
             <div className="list-item-main">
               <span className="list-item-title">{e.name}</span>
+              {e.unilateral && <span className="list-item-sub">Unilateral</span>}
               {e.note && <span className="list-item-sub">{e.note}</span>}
             </div>
             <span className="chevron">›</span>

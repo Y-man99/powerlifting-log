@@ -7,6 +7,8 @@ import { db } from '../db';
 export interface ExerciseInput {
   name: string;
   note?: string;
+  /** En sida i taget: set loggas separat för vänster och höger. */
+  unilateral?: boolean;
 }
 
 export async function listExercises(): Promise<Exercise[]> {
@@ -21,7 +23,7 @@ function cleanInput(input: ExerciseInput): ExerciseInput {
   const name = input.name.trim().replace(/\s+/g, ' ');
   if (!name) throw new Error('Övningen måste ha ett namn.');
   const note = input.note?.trim();
-  return { name, note: note ? note : undefined };
+  return { name, note: note ? note : undefined, unilateral: input.unilateral ? true : undefined };
 }
 
 async function assertUniqueName(name: string, exceptId?: string) {

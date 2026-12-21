@@ -17,6 +17,7 @@ describe('CSV-export', () => {
           position: 0,
           weightKg: 142.5,
           reps: 3,
+          side: 'left',
           intensityKind: 'rpe',
           intensityValue: 8.5,
           rpe: 8.5,
@@ -31,7 +32,7 @@ describe('CSV-export', () => {
     const cells = row!.split(';');
     expect(cells.slice(0, 9)).toEqual(['2026-12-14', '18:05', 'Block 1 · Dag 1', 'Knäböj', '1', '142,5', '3', '8,5', '']);
     expect(cells[9]).toMatch(/^\d+,\d$/);
-    expect(cells.slice(10)).toEqual(['ja', 'ja', '3 @ RPE 8']);
+    expect(cells.slice(10)).toEqual(['ja', 'ja', '3 @ RPE 8', 'vänster']);
   });
 
   it('citerar fält med specialtecken', () => {

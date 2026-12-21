@@ -8,7 +8,7 @@ import { setOneRm } from './e1rm';
 import { addDays, weekdayIndex } from './schedule';
 import { toIsoDate } from './format';
 import { setVolume } from './volume';
-import type { WorkoutSet } from './types';
+import type { SetSide, WorkoutSet } from './types';
 
 /** Ett set med tidpunkten för passet det gjordes i. */
 export interface HistorySet {
@@ -101,6 +101,8 @@ export interface RepRecord {
   actualReps: number;
   workoutId: string;
   startedAt: number;
+  /** Vilken sida, för unilaterala övningar. */
+  side?: SetSide;
 }
 
 /**
@@ -116,7 +118,7 @@ export function repRecords(history: readonly HistorySet[], maxReps = 10): RepRec
     for (const h of sorted) {
       if (!isUsable(h.set) || h.set.reps < n) continue;
       if (!best || h.set.weightKg > best.weightKg) {
-        best = { reps: n, weightKg: h.set.weightKg, actualReps: h.set.reps, workoutId: h.workoutId, startedAt: h.startedAt };
+        best = { reps: n, weightKg: h.set.weightKg, actualReps: h.set.reps, workoutId: h.workoutId, startedAt: h.startedAt, side: h.set.side };
       }
     }
     if (best) out.push(best);
@@ -134,8 +136,19 @@ export type PrKind = 'e1rm' | 'reps';
  * - 'e1rm': högre e1RM än någonsin tidigare.
  *
  * Utan tidigare historik markeras inget – första gången är inte ett rekord.
+ * Unilaterala set jämförs med samma sida (och med äldre set utan sida).
  */
 export function findPrs(previous: readonly HistorySet[], current: readonly HistorySet[]): Map<string, PrKind[]> {
+  const result = new Map<string, PrKind[]>();
+  for (const side of new Set(current.map((h) => h.set.side))) {
+    const comparable = previous.filter((h) => !side || !h.set.side || h.set.side === side);
+    const sameSide = current.filter((h) => h.set.side === side);
+    for (const [id, kinds] of findPrsOneSide(comparable, sameSide)) result.set(id, kinds);
+  }
+  return result;
+}
+
+function findPrsOneSide(previous: readonly HistorySet[], current: readonly HistorySet[]): Map<string, PrKind[]> {
   const result = new Map<string, PrKind[]>();
   const base = previous.filter((h) => isUsable(h.set));
   if (base.length === 0) return result;
