@@ -8,6 +8,7 @@
 import { compact } from '../../domain/compact';
 import { newId } from '../../domain/ids';
 import { toRpe } from '../../domain/intensity';
+import { pickLastPerformance } from '../../domain/lastPerformance';
 import { expandSetGroups, recomputeRelativeWeights } from '../../domain/prescription';
 import { setsForSide, sidesFor } from '../../domain/sides';
 import { completedSetCount, totalVolume } from '../../domain/volume';
@@ -92,31 +93,54 @@ export async function listWorkoutSummaries(): Promise<WorkoutSummary[]> {
   });
 }
 
-/**
- * Seten från senaste gången övningen gjordes (i ett annat pass än `excludeWorkoutId`).
- * Används för att visa "Förra gången" och för att fylla i första setet.
- */
-export async function getLastPerformance(
-  exerciseId: string,
-  excludeWorkoutId?: string,
-): Promise<{ workout: Workout; sets: WorkoutSet[] } | null> {
+/** En övning i ett avslutat pass, med seten som blev gjorda. */
+export interface Occasion {
+  startedAt: number;
+  workout: Workout;
+  workoutExercise: WorkoutExercise;
+  sets: WorkoutSet[];
+}
+
+/** Alla tillfällen då övningen gjordes (minst ett avbockat set), nyast först. */
+export async function loadOccasions(exerciseId: string): Promise<Occasion[]> {
   const wes = await db.workoutExercises.where('exerciseId').equals(exerciseId).toArray();
-  const candidates = wes.filter((we) => we.workoutId !== excludeWorkoutId);
-  if (candidates.length === 0) return null;
-
-  const workouts = await db.workouts.bulkGet(candidates.map((we) => we.workoutId));
-  let best: { workout: Workout; we: WorkoutExercise } | null = null;
-  for (const [i, we] of candidates.entries()) {
-    const w = workouts[i];
-    if (w && w.endedAt !== undefined && (!best || w.startedAt > best.workout.startedAt)) best = { workout: w, we };
+  const workouts = await db.workouts.bulkGet(wes.map((we) => we.workoutId));
+  const setsByWe = new Map<string, WorkoutSet[]>();
+  for (const s of await db.sets.where('workoutExerciseId').anyOf(wes.map((we) => we.id)).toArray()) {
+    if (s.completedAt !== undefined) setsByWe.set(s.workoutExerciseId, [...(setsByWe.get(s.workoutExerciseId) ?? []), s]);
   }
-  if (!best) return null;
-  const { workout, we } = best;
+  return wes
+    .flatMap((workoutExercise, i) => {
+      const workout = workouts[i];
+      const sets = setsByWe.get(workoutExercise.id)?.sort(byPosition);
+      return workout?.endedAt !== undefined && sets
+        ? [{ startedAt: workout.startedAt, workout, workoutExercise, sets }]
+        : [];
+    })
+    .sort((a, b) => b.startedAt - a.startedAt);
+}
 
-  const sets = (await db.sets.where('workoutExerciseId').equals(we.id).toArray())
-    .filter((s) => s.completedAt !== undefined)
-    .sort(byPosition);
-  return sets.length > 0 ? { workout, sets } : null;
+/**
+ * Tillfällen före passet `workoutId` (eller före just nu, om passet inte är
+ * skapat än), och vilket av dem som är "förra gången". Det beror på
+ * inställningen `lastFromSameWeekday`, se pickLastPerformance.
+ */
+export async function loadPreviousOccasions(
+  exerciseId: string,
+  workoutId?: string,
+): Promise<{ last: Occasion | undefined; previous: Occasion[] }> {
+  const { lastFromSameWeekday } = await getSettings();
+  const current = workoutId ? await db.workouts.get(workoutId) : undefined;
+  const before = current?.startedAt ?? Date.now();
+  const previous = (await loadOccasions(exerciseId)).filter(
+    (o) => o.workout.id !== workoutId && o.startedAt < before,
+  );
+  return { last: pickLastPerformance(previous, before, lastFromSameWeekday), previous };
+}
+
+/** Förra gången övningen gjordes. Används för att fylla i förslag på nya set. */
+export async function getLastPerformance(exerciseId: string, workoutId?: string): Promise<Occasion | undefined> {
+  return (await loadPreviousOccasions(exerciseId, workoutId)).last;
 }
 
 // ---------------------------------------------------------------------------
@@ -322,6 +346,11 @@ export async function updateWorkoutExerciseNotes(workoutExerciseId: string, note
     if (!we) return;
     await db.workoutExercises.put(compact({ ...we, notes: notes.trim() ? notes : undefined }));
   });
+}
+
+/** Väljer vilken veckodag "Förra"-raden ska visa för övningen i det här passet. */
+export async function setCompareWeekday(workoutExerciseId: string, weekday: number): Promise<void> {
+  await db.workoutExercises.update(workoutExerciseId, { compareWeekday: weekday });
 }
 
 // ---------------------------------------------------------------------------

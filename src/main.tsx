@@ -7,6 +7,7 @@ import { ActiveWorkoutPage } from './pages/ActiveWorkoutPage';
 import { DataPage } from './pages/DataPage';
 import { ExerciseFormPage } from './pages/ExerciseFormPage';
 import { ExercisePickerPage } from './pages/ExercisePickerPage';
+import { ExerciseHistoryPage } from './pages/ExerciseHistoryPage';
 import { ExercisesPage } from './pages/ExercisesPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { MorePage } from './pages/MorePage';
@@ -47,7 +48,8 @@ const router = createHashRouter([
       { path: '/mer', element: <MorePage /> },
       { path: '/ovningar', element: <ExercisesPage /> },
       { path: '/ovningar/ny', element: <ExerciseFormPage /> },
-      { path: '/ovningar/:id', element: <ExerciseFormPage /> },
+      { path: '/ovningar/:id', element: <ExerciseHistoryPage /> },
+      { path: '/ovningar/:id/redigera', element: <ExerciseFormPage /> },
       { path: '/installningar', element: <SettingsPage /> },
       { path: '/data', element: <DataPage /> },
       { path: '*', element: <NotFoundPage /> },

@@ -81,6 +81,8 @@ export const workoutExerciseSchema = z.object({
   notes: z.string().optional(),
   /** Satt om övningen kom från ett planerat pass (fas 2). */
   plannedExerciseId: id.optional(),
+  /** Vald dag på "Förra"-raden (0 = måndag). Saknas = appen väljer själv. */
+  compareWeekday: z.number().int().min(0).max(6).optional(),
 });
 
 /**
@@ -214,6 +216,8 @@ export const appSettingsSchema = z.object({
   defaultIntensityKind: intensityKindSchema.default('rpe'),
   /** Steg för −/+ på vikten under ett pass. */
   weightStepKg: z.number().positive().default(2.5),
+  /** "Förra gången" = samma veckodag om den finns, annars det senaste passet. */
+  lastFromSameWeekday: z.boolean().default(true),
 });
 
 /** En rad i settings-tabellen. Appens inställningar ligger under nyckeln 'app'. */

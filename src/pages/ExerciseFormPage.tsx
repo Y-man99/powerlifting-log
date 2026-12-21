@@ -50,7 +50,7 @@ function ExerciseForm({ existing }: { existing: Exercise | undefined }) {
 
   return (
     <>
-      <PageHeader title={existing ? 'Redigera övning' : 'Ny övning'} backTo="/ovningar" backLabel="Övningar" />
+      <PageHeader title={existing ? 'Redigera övning' : 'Ny övning'} backTo="/ovningar" backLabel={existing ? 'Tillbaka' : 'Övningar'} />
       <form
         className="stack"
         onSubmit={(e) => {

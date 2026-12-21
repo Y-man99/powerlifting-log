@@ -28,7 +28,7 @@ function sampleData(): ExportData {
       { id: 'w2', startedAt: 1_765_100_000_000 }, // pågående pass utan valfria fält
     ],
     workoutExercises: [
-      { id: 'we1', workoutId: 'w1', exerciseId: 'ex-squat', position: 0, notes: 'Bälte', plannedExerciseId: 'pe1' },
+      { id: 'we1', workoutId: 'w1', exerciseId: 'ex-squat', position: 0, notes: 'Bälte', plannedExerciseId: 'pe1', compareWeekday: 2 },
       { id: 'we2', workoutId: 'w2', exerciseId: 'ex-bench', position: 0 },
     ],
     sets: [

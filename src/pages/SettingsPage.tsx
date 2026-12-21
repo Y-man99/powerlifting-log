@@ -65,6 +65,19 @@ export function SettingsPage() {
               ))}
             </div>
           </div>
+
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={settings.lastFromSameWeekday}
+              onChange={(e) => void updateSettings({ lastFromSameWeekday: e.target.checked })}
+            />
+            <span>Jämför med samma veckodag</span>
+          </label>
+          <p className="muted small" style={{ margin: 0 }}>
+            På en onsdag visas och föreslås det du gjorde förra onsdagen. Finns ingen sådan dag de senaste fyra
+            veckorna används det senaste passet.
+          </p>
         </div>
 
         <div className="section-title">Lagring</div>

@@ -4,12 +4,13 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   addSet,
-  getLastPerformance,
+  loadPreviousOccasions,
   moveWorkoutExercise,
   removeWorkoutExercise,
+  setCompareWeekday,
   toggleSetCompleted,
   updateWorkoutExerciseNotes,
   type WorkoutDetail,
@@ -18,6 +19,8 @@ import {
 import { getPlanSummary } from '../db/repositories/programs';
 import { loadWorkoutPrs } from '../db/repositories/analysis';
 import { formatDate } from '../domain/format';
+import { latestOnWeekday, weekdayOf, weekdaysIn } from '../domain/occasions';
+import { WEEKDAYS_SHORT } from '../domain/schedule';
 import { summarizeSets } from '../domain/setFormat';
 import { formatSetNumber, numberSets } from '../domain/sides';
 import { Dialog } from './Overlays';
@@ -106,7 +109,12 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: Ca
   const [notes, setNotes] = useState(we.notes ?? '');
   const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const last = useLiveQuery(() => getLastPerformance(we.exerciseId, workoutId), [we.exerciseId, workoutId]);
+  const history = useLiveQuery(() => loadPreviousOccasions(we.exerciseId, workoutId), [we.exerciseId, workoutId]);
+  const previous = history?.previous ?? [];
+  const weekdays = weekdaysIn(previous);
+  // Dagen du själv har valt går före den som appen väljer.
+  const chosen = we.compareWeekday === undefined ? undefined : latestOnWeekday(previous, we.compareWeekday);
+  const last = chosen ?? history?.last;
   const plan = useLiveQuery(
     async () => (we.plannedExerciseId ? getPlanSummary(we.plannedExerciseId) : null),
     [we.plannedExerciseId],
@@ -134,6 +142,23 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: Ca
           ⋯
         </button>
       </div>
+
+      {last && (
+        <div className="compare-days" role="group" aria-label="Visa förra gången på en viss dag">
+          {weekdays.length > 1 &&
+            weekdays.map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={d === weekdayOf(last.startedAt)}
+                onClick={() => void setCompareWeekday(we.id, d)}
+              >
+                {WEEKDAYS_SHORT[d]}
+              </button>
+            ))}
+          <Link to={`/ovningar/${we.exerciseId}`}>Alla tillfällen ›</Link>
+        </div>
+      )}
 
       {toolsOpen && (
         <div className="exercise-tools">

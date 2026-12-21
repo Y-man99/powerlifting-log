@@ -21,6 +21,8 @@ export/import, träningsprogram och analys (e1RM, grafer, personliga rekord och 
 4. [Installera på Android](#4-installera-på-android)
 5. [Flytta data mellan telefoner (export/import)](#5-flytta-data-mellan-telefoner-exportimport)
    - [Träningsprogram](#träningsprogram)
+   - [Förra gången](#förra-gången)
+   - [En övnings alla tillfällen](#en-övnings-alla-tillfällen)
    - [Unilaterala övningar](#unilaterala-övningar)
    - [Analys](#analys)
    - [CSV till Excel](#csv-till-excel)
@@ -179,10 +181,28 @@ under ett pågående pass.
 Nästa block gör du med **Kopiera till nytt block …**. Hela programmet kopieras, och sedan
 ändrar du det som ska vara annorlunda.
 
+### Förra gången
+
+I passet visar varje övning vad du gjorde förra gången, och nya set fylls i med de värdena.
+Gör du samma övning flera dagar i veckan jämförs med **samma veckodag**: på en onsdag visas
+förra onsdagen, inte gårdagens pass. Finns ingen sådan dag de senaste fyra veckorna används
+det senaste passet. Stäng av det under **Mer → Inställningar → Jämför med samma veckodag**.
+
+Gör du övningen flera dagar i veckan finns knappar för dagarna (mån, tis, ons …) på övningen.
+Tryck på en dag för att se vad du gjorde senast den dagen. Valet ändrar bara vad som visas,
+inte vikterna i dina set.
+
+### En övnings alla tillfällen
+
+Tryck på **Alla tillfällen** på övningen i passet, eller öppna övningen under
+**Mer → Övningar**. Där visas varje gång du har gjort övningen, med set, e1RM och volym.
+Filtrera på veckodag, eller tryck **Jämför** på två tillfällen för att se dem sida vid sida.
+Namn och andra val ändras med **Redigera**.
+
 ### Unilaterala övningar
 
 Kryssa i **Unilateral** när du skapar en övning, eller ändra det senare under
-**Mer → Övningar**. I passet får övningen ett set för vänster och ett för höger: 1V, 1H, 2V, 2H.
+**Mer → Övningar → Redigera**. I passet får övningen ett set för vänster och ett för höger: 1V, 1H, 2V, 2H.
 Varje sida har egen vikt, reps, RPE och bock, och **+ Set** lägger till ett set per sida.
 
 - I program gäller antalet set per sida: `3 × 10 · per sida` ger 3 set vänster och 3 set höger.
