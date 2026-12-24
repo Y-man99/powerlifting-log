@@ -88,7 +88,7 @@ function sampleData(): ExportData {
       { id: 'g2', plannedExerciseId: 'pe1', position: 1, setCount: 4, reps: 4, load: { kind: 'relative', value: -10 } },
       { id: 'g3', plannedExerciseId: 'pe1', position: 2, setCount: 3, reps: 5, load: { kind: 'percent', value: 80 } },
     ],
-    settings: [{ key: 'app', value: { defaultIntensityKind: 'rir', weightStepKg: 2.5 } }],
+    settings: [{ key: 'app', value: { defaultIntensityKind: 'rir', weightStepKg: 2.5, competition: { name: 'DM', date: '2027-03-20', blocks: [{ id: 'b1', name: 'Volym', weeks: 4 }] } } }],
   };
 }
 

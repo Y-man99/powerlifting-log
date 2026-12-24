@@ -208,6 +208,20 @@ export const plannedSetGroupSchema = z
 // Inställningar
 // ---------------------------------------------------------------------------
 
+/** Ett träningsblock före tävlingen. Datumen räknas ut från tävlingsdagen. */
+export const trainingBlockSchema = z.object({
+  id,
+  name: z.string().min(1),
+  weeks: z.number().int().min(1),
+});
+
+export const competitionSchema = z.object({
+  name: z.string().optional(),
+  date: isoDate,
+  /** I ordning. Det sista blocket slutar på tävlingsdagen. */
+  blocks: z.array(trainingBlockSchema),
+});
+
 /**
  * Appens inställningar. Alla fält har standardvärden, så nya inställningar kan
  * läggas till senare utan databasmigrering: saknade fält fylls i automatiskt.
@@ -218,6 +232,8 @@ export const appSettingsSchema = z.object({
   weightStepKg: z.number().positive().default(2.5),
   /** "Förra gången" = samma veckodag om den finns, annars det senaste passet. */
   lastFromSameWeekday: z.boolean().default(true),
+  /** Nästa tävling, om en är inlagd. */
+  competition: competitionSchema.optional(),
 });
 
 /** En rad i settings-tabellen. Appens inställningar ligger under nyckeln 'app'. */

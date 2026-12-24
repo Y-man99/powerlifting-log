@@ -3,6 +3,7 @@ import { PageHeader } from '../components/PageHeader';
 
 const LINKS = [
   { to: '/ovningar', title: 'Övningar', sub: 'Historik per övning, skapa och redigera' },
+  { to: '/tavling', title: 'Tävling', sub: 'Veckor kvar och planering av block' },
   { to: '/data', title: 'Export och import', sub: 'Säkerhetskopiera och flytta din data' },
   { to: '/installningar', title: 'Inställningar', sub: 'RPE/RIR, viktsteg, lagring' },
 ];

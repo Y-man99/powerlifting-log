@@ -1,5 +1,5 @@
 import { appSettingsSchema } from '../../domain/schemas';
-import type { AppSettings } from '../../domain/types';
+import type { AppSettings, Competition } from '../../domain/types';
 import { db } from '../db';
 
 const KEY = 'app';
@@ -18,4 +18,21 @@ export async function updateSettings(patch: Partial<AppSettings>): Promise<void>
     const current = await getSettings();
     await db.settings.put({ key: KEY, value: appSettingsSchema.parse({ ...current, ...patch }) });
   });
+}
+
+/**
+ * Ändrar tävlingen utifrån det som ligger i databasen just nu, så att snabba
+ * tryck i följd aldrig tappas. Returnerar `change` undefined ändras inget.
+ */
+export async function updateCompetition(
+  change: (current: Competition | undefined) => Competition | undefined,
+): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const competition = change((await getSettings()).competition);
+    if (competition) await updateSettings({ competition });
+  });
+}
+
+export async function removeCompetition(): Promise<void> {
+  await updateSettings({ competition: undefined });
 }

@@ -24,6 +24,7 @@ export/import, träningsprogram och analys (e1RM, grafer, personliga rekord och 
    - [Förra gången](#förra-gången)
    - [En övnings alla tillfällen](#en-övnings-alla-tillfällen)
    - [Ändra passets tid](#ändra-passets-tid)
+   - [Planera fram till tävling](#planera-fram-till-tävling)
    - [Unilaterala övningar](#unilaterala-övningar)
    - [Analys](#analys)
    - [CSV till Excel](#csv-till-excel)
@@ -205,6 +206,13 @@ Namn och andra val ändras med **Redigera**.
 Glömde du att avsluta passet? Öppna det i **Historik** och tryck **Ändra tid**. Du kan ändra
 start, slut eller längd. Ändrar du längden flyttas slutet. Slutade passet långt efter att sista
 setet bockades av föreslår appen den tiden som sluttid.
+
+### Planera fram till tävling
+
+Under **Mer → Tävling** väljer du tävlingsdatum och ser hur många veckor det är kvar. Välj antal
+block och veckor per block, och justera sedan varje block för sig. Blocken läggs baklänges från
+tävlingen i hela veckor (måndag–söndag), och tävlingsveckan är sista veckan i sista blocket.
+Nedräkningen visas på **Träna**. Planen är fristående och ändrar inte dina program.
 
 ### Unilaterala övningar
 

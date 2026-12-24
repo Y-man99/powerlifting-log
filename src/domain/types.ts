@@ -5,6 +5,7 @@
 import type { z } from 'zod';
 import type {
   appSettingsSchema,
+  competitionSchema,
   exerciseSchema,
   intensityKindSchema,
   plannedExerciseSchema,
@@ -15,6 +16,7 @@ import type {
   programSchema,
   setSideSchema,
   settingRowSchema,
+  trainingBlockSchema,
   workoutExerciseSchema,
   workoutSchema,
   workoutSetSchema,
@@ -35,5 +37,7 @@ export type PlannedExercise = z.infer<typeof plannedExerciseSchema>;
 export type PlannedLoad = z.infer<typeof plannedLoadSchema>;
 export type PlannedSetGroup = z.infer<typeof plannedSetGroupSchema>;
 
+export type TrainingBlock = z.infer<typeof trainingBlockSchema>;
+export type Competition = z.infer<typeof competitionSchema>;
 export type AppSettings = z.infer<typeof appSettingsSchema>;
 export type SettingRow = z.infer<typeof settingRowSchema>;

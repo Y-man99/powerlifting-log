@@ -4,6 +4,7 @@ import { RouterProvider, createHashRouter } from 'react-router';
 import { AppShell } from './components/AppShell';
 import { requestPersistentStorage } from './db/db';
 import { ActiveWorkoutPage } from './pages/ActiveWorkoutPage';
+import { CompetitionPage } from './pages/CompetitionPage';
 import { DataPage } from './pages/DataPage';
 import { ExerciseFormPage } from './pages/ExerciseFormPage';
 import { ExercisePickerPage } from './pages/ExercisePickerPage';
@@ -51,6 +52,7 @@ const router = createHashRouter([
       { path: '/ovningar/:id', element: <ExerciseHistoryPage /> },
       { path: '/ovningar/:id/redigera', element: <ExerciseFormPage /> },
       { path: '/installningar', element: <SettingsPage /> },
+      { path: '/tavling', element: <CompetitionPage /> },
       { path: '/data', element: <DataPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

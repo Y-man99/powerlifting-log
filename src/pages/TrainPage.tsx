@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate } from 'react-router';
+import { CompetitionCountdown } from '../components/CompetitionCountdown';
 import { PageHeader } from '../components/PageHeader';
 import { TodayProgramCard } from '../components/TodayProgramCard';
 import { getActiveWorkout, listWorkoutSummaries, startFreeWorkout } from '../db/repositories/workouts';
@@ -38,6 +39,8 @@ export function TrainPage() {
             </button>
           </>
         )}
+
+        <CompetitionCountdown />
 
         {latest && (
           <>

@@ -1198,3 +1198,14 @@ textarea.input {
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
 }
+
+/* Tävlingsplanering */
+.counter-value {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.over-plan {
+  color: var(--danger);
+}
