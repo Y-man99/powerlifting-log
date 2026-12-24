@@ -1,60 +1,24 @@
 /**
- * Passets egna uppgifter: anteckningar, kroppsvikt och (vid redigering) tider.
+ * Passets egna uppgifter: anteckningar och kroppsvikt.
  * Fälten sparas direkt medan du skriver.
  */
 import { useState } from 'react';
 import { updateWorkout } from '../db/repositories/workouts';
-import { formatNumber, fromDateTimeLocal, parseDecimal, toDateTimeLocal } from '../domain/format';
+import { formatNumber, parseDecimal } from '../domain/format';
 import type { Workout } from '../domain/types';
 
 interface Props {
   workout: Workout;
-  /** Visa fält för start- och sluttid (vid redigering av gamla pass). */
-  showTimes?: boolean;
 }
 
-export function WorkoutDetailsForm({ workout, showTimes }: Props) {
+export function WorkoutDetailsForm({ workout }: Props) {
   const [notes, setNotes] = useState(workout.notes ?? '');
   const [bodyweight, setBodyweight] = useState(
     workout.bodyweightKg !== undefined ? formatNumber(workout.bodyweightKg).replace(/\s/g, '') : '',
   );
-  const [timeError, setTimeError] = useState<string | null>(null);
-
-  const saveTimes = (startedAt: number | undefined, endedAt: number | undefined) => {
-    if (startedAt === undefined || endedAt === undefined) return;
-    if (endedAt < startedAt) {
-      setTimeError('Sluttiden kan inte vara före starttiden.');
-      return;
-    }
-    setTimeError(null);
-    void updateWorkout(workout.id, { startedAt, endedAt });
-  };
 
   return (
     <div className="stack">
-      {showTimes && workout.endedAt !== undefined && (
-        <>
-          <label className="field">
-            <span>Start</span>
-            <input
-              className="input"
-              type="datetime-local"
-              defaultValue={toDateTimeLocal(workout.startedAt)}
-              onChange={(e) => saveTimes(fromDateTimeLocal(e.target.value), workout.endedAt)}
-            />
-          </label>
-          <label className="field">
-            <span>Slut</span>
-            <input
-              className="input"
-              type="datetime-local"
-              defaultValue={toDateTimeLocal(workout.endedAt)}
-              onChange={(e) => saveTimes(workout.startedAt, fromDateTimeLocal(e.target.value))}
-            />
-          </label>
-          {timeError && <div className="error-box">{timeError}</div>}
-        </>
-      )}
       <label className="field">
         <span>Kroppsvikt (kg, valfritt)</span>
         <input

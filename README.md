@@ -23,6 +23,7 @@ export/import, träningsprogram och analys (e1RM, grafer, personliga rekord och 
    - [Träningsprogram](#träningsprogram)
    - [Förra gången](#förra-gången)
    - [En övnings alla tillfällen](#en-övnings-alla-tillfällen)
+   - [Ändra passets tid](#ändra-passets-tid)
    - [Unilaterala övningar](#unilaterala-övningar)
    - [Analys](#analys)
    - [CSV till Excel](#csv-till-excel)
@@ -198,6 +199,12 @@ Tryck på **Alla tillfällen** på övningen i passet, eller öppna övningen un
 **Mer → Övningar**. Där visas varje gång du har gjort övningen, med set, e1RM och volym.
 Filtrera på veckodag, eller tryck **Jämför** på två tillfällen för att se dem sida vid sida.
 Namn och andra val ändras med **Redigera**.
+
+### Ändra passets tid
+
+Glömde du att avsluta passet? Öppna det i **Historik** och tryck **Ändra tid**. Du kan ändra
+start, slut eller längd. Ändrar du längden flyttas slutet. Slutade passet långt efter att sista
+setet bockades av föreslår appen den tiden som sluttid.
 
 ### Unilaterala övningar
 

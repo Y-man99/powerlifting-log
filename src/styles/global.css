@@ -1187,3 +1187,14 @@ textarea.input {
 .compare.totals th:last-child {
   text-align: right;
 }
+
+/* Ändra passets tid */
+.time-btn {
+  margin: 0 4px 16px;
+}
+
+.suggest-end {
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+}

@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
-import { Dialog } from '../components/Overlays';
+import { Dialog, Sheet } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
 import { ProgramDayLabel } from '../components/ProgramDayLabel';
+import { WorkoutTimesForm } from '../components/WorkoutTimesForm';
 import { loadWorkoutPrs } from '../db/repositories/analysis';
 import { deleteWorkout, loadWorkoutDetail } from '../db/repositories/workouts';
 import { roundOneRm, setOneRm } from '../domain/e1rm';
@@ -18,6 +19,7 @@ export function WorkoutDetailPage() {
   const navigate = useNavigate();
   const detail = useLiveQuery(() => loadWorkoutDetail(id), [id]);
   const prs = useLiveQuery(() => loadWorkoutPrs(id), [id]);
+  const [editingTime, setEditingTime] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (detail === undefined) return null;
@@ -41,7 +43,7 @@ export function WorkoutDetailPage() {
       />
 
       <ProgramDayLabel workout={detail.workout} />
-      <div className="stats" style={{ margin: '0 4px 16px' }}>
+      <div className="stats" style={{ margin: '0 4px 10px' }}>
         <span>
           {formatTime(workout.startedAt)}–{formatTime(workout.endedAt)}
         </span>
@@ -60,6 +62,20 @@ export function WorkoutDetailPage() {
           </span>
         )}
       </div>
+      <button type="button" className="btn small time-btn" onClick={() => setEditingTime(true)}>
+        Ändra tid
+      </button>
+      <Sheet open={editingTime} title="Passets tid" onClose={() => setEditingTime(false)}>
+        <WorkoutTimesForm
+          workoutId={workout.id}
+          startedAt={workout.startedAt}
+          endedAt={workout.endedAt}
+          sets={allSets}
+        />
+        <button type="button" className="btn block" style={{ marginTop: 16 }} onClick={() => setEditingTime(false)}>
+          Klar
+        </button>
+      </Sheet>
 
       {workout.notes && (
         <div className="card" style={{ marginBottom: 12, whiteSpace: 'pre-wrap' }}>

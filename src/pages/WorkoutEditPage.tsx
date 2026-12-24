@@ -6,6 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Navigate, useParams } from 'react-router';
 import { PageHeader } from '../components/PageHeader';
 import { WorkoutDetailsForm } from '../components/WorkoutDetailsForm';
+import { WorkoutTimesForm } from '../components/WorkoutTimesForm';
 import { WorkoutEditor } from '../components/WorkoutEditor';
 import { loadWorkoutDetail } from '../db/repositories/workouts';
 import { useBack } from '../hooks/useBack';
@@ -32,8 +33,16 @@ export function WorkoutEditPage() {
       <p className="muted small" style={{ margin: '0 4px 12px' }}>
         Ändringar sparas direkt.
       </p>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <WorkoutDetailsForm key={detail.workout.id} workout={detail.workout} showTimes />
+      <div className="card stack" style={{ marginBottom: 16 }}>
+        {detail.workout.endedAt !== undefined && (
+          <WorkoutTimesForm
+            workoutId={detail.workout.id}
+            startedAt={detail.workout.startedAt}
+            endedAt={detail.workout.endedAt}
+            sets={detail.exercises.flatMap((e) => e.sets)}
+          />
+        )}
+        <WorkoutDetailsForm key={detail.workout.id} workout={detail.workout} />
       </div>
       <WorkoutEditor detail={detail} />
     </>
