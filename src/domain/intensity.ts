@@ -22,6 +22,13 @@ export function isValidIntensity(kind: IntensityKind, value: number): boolean {
   return value >= 0 && value <= RIR_MAX && Number.isInteger(value);
 }
 
+/** Ett steg upp eller ned i skalans snabbval. Saknas värde börjar vi på RPE 8 / RIR 2. */
+export function stepIntensity(kind: IntensityKind, value: number | undefined, direction: -1 | 1): number {
+  if (value === undefined) return kind === 'rpe' ? 8 : 2;
+  const [min, max, step] = kind === 'rpe' ? [6, 10, 0.5] : [0, RIR_MAX, 1];
+  return Math.min(max, Math.max(min, value + direction * step));
+}
+
 /** Omvandlar ett värde i valfri skala till RPE. */
 export function toRpe(kind: IntensityKind, value: number): number {
   return kind === 'rpe' ? value : 10 - value;

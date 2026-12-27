@@ -199,3 +199,9 @@ export function adjustRange(range: Range, end: 'min' | 'max', delta: number): Ra
 export function toggleRange(range: Range, width: number): Range {
   return range.max === undefined ? { min: range.min, max: range.min + Math.max(1, width) } : { min: range.min };
 }
+
+/** Flyttar hela intervallet: 8–10 → 9–11. Aldrig under 1. */
+export function shiftRange(range: Range, delta: number): Range {
+  const min = Math.max(1, range.min + delta);
+  return range.max === undefined ? { min } : { min, max: range.max + min - range.min };
+}

@@ -25,6 +25,7 @@ import {
 import { startPlannedWorkout } from '../db/repositories/workouts';
 import { formatDate } from '../domain/format';
 import { formatSetGroup } from '../domain/prescription';
+import { slotOf } from '../domain/programWeeks';
 import { dateForDay, formatShortDate } from '../domain/schedule';
 
 export function ProgramDayPage() {
@@ -130,6 +131,12 @@ function DayView({ program: detail, day }: ViewProps) {
         >
           + Lägg till övning
         </button>
+
+        {detail.days.length > 7 && (
+          <Link to={`/program/${program.id}/alla-veckor/${slotOf(day.day.dayNumber)}`} className="btn block">
+            Ändra dagen i alla veckor
+          </Link>
+        )}
 
         <div className="section-title">Om dagen</div>
         <textarea

@@ -167,7 +167,11 @@ hamnar varje dag på nästa datum. Bara ett program kan vara aktivt åt gången.
    lägre antalet reps föreslås.
 3. **Duplicera vecka 1 …** och välj antal kopior, till exempel 3 för ett 4-veckorsblock.
    Ändra sedan det som skiljer sig mellan veckorna.
-4. **Aktivera programmet** och välj startdatum.
+4. **Ändra en dag i alla veckor** visar till exempel dag 1 i vecka 1–4 under varandra. Tryck
+   **Ändra i alla veckor** för att sätta `1 × 3` överallt på en gång, och använd −/+ på varje
+   vecka för RPE, reps, set eller vikt. Bara det du ändrar kopieras mellan veckorna. Veckor där
+   passet är gjort ändras inte.
+5. **Aktivera programmet** och välj startdatum.
 
 På **Träna** visas dagens pass med en startknapp, och pass som inte blev gjorda. Vilken dag
 som helst kan startas från programmet, till exempel tisdagens pass på onsdagen. Schemat

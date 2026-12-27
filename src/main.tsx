@@ -16,9 +16,11 @@ import { SettingsPage } from './pages/SettingsPage';
 import { PlannedExercisePickerPage } from './pages/PlannedExercisePickerPage';
 import { ProgramDayPage } from './pages/ProgramDayPage';
 import { ProgramPage } from './pages/ProgramPage';
+import { ProgramWeeksPage } from './pages/ProgramWeeksPage';
 import { ProgramsPage } from './pages/ProgramsPage';
 import { NotFoundPage } from './pages/SimplePages';
 import { TrainPage } from './pages/TrainPage';
+import { WeeksExercisePickerPage } from './pages/WeeksExercisePickerPage';
 import { WorkoutDetailPage } from './pages/WorkoutDetailPage';
 import { WorkoutEditPage } from './pages/WorkoutEditPage';
 import './styles/global.css';
@@ -41,6 +43,8 @@ const router = createHashRouter([
       { path: '/program/:id', element: <ProgramPage /> },
       { path: '/program/:id/dag/:dayId', element: <ProgramDayPage /> },
       { path: '/program/:id/dag/:dayId/ovning', element: <PlannedExercisePickerPage /> },
+      { path: '/program/:id/alla-veckor/:slot', element: <ProgramWeeksPage /> },
+      { path: '/program/:id/alla-veckor/:slot/ovning', element: <WeeksExercisePickerPage /> },
       {
         // Laddas först när fliken öppnas – diagrambiblioteket är stort.
         path: '/analys',

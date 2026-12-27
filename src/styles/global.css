@@ -1209,3 +1209,61 @@ textarea.input {
 .over-plan {
   color: var(--danger);
 }
+
+/* En dag i alla veckor */
+.weeks-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.week-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+}
+
+.week-row .set-num {
+  width: 32px;
+  border-radius: 8px;
+}
+
+.week-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.week-row .step {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.week-row .step:disabled {
+  opacity: 0.35;
+}
+
+.week-row .counter-value {
+  flex: none;
+  width: 56px;
+  font-size: 0.9rem;
+}

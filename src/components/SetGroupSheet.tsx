@@ -4,13 +4,16 @@
  */
 import {
   adjustSetGroup,
-  deleteSetGroup,
+  copySetGroupField,
+  deleteSetGroups,
+  setSetGroupIntensity,
+  setSetGroupLoad,
   setSetGroupRangeEnd,
   toggleSetGroupRange,
-  updateSetGroup,
   type RangeField,
 } from '../db/repositories/programs';
 import { formatSetGroup } from '../domain/prescription';
+import type { GroupField } from '../domain/programWeeks';
 import type { PlannedLoad, PlannedSetGroup } from '../domain/types';
 import { IntensityPicker } from './IntensityPicker';
 import { NumberStepper } from './NumberStepper';
@@ -23,8 +26,14 @@ interface Props {
   /** Unilateral övning: antalet set gäller varje sida. */
   perSide: boolean;
   canDelete: boolean;
+  /** Står före raden i rubriken, t.ex. "Vecka 2". */
+  label?: string;
+  /** Samma rad i andra veckor. De får samma värde i fälten som ändras. */
+  follow?: { ids: readonly string[]; week: number; mixed: readonly GroupField[] };
   onClose: () => void;
 }
+
+const FIELD_LABEL: Record<GroupField, string> = { sets: 'Set', reps: 'Reps', intensity: 'RPE/RIR', load: 'Vikt' };
 
 const LOAD_KINDS: { kind: PlannedLoad['kind']; label: string }[] = [
   { kind: 'none', label: 'Ingen' },
@@ -40,21 +49,47 @@ const DEFAULT_LOAD: Record<PlannedLoad['kind'], PlannedLoad> = {
   relative: { kind: 'relative', value: -10 },
 };
 
-export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: Props) {
+export function SetGroupSheet({ group, isFirst, perSide, canDelete, label, follow, onClose }: Props) {
   if (!group) return null;
-  const update = (patch: Parameters<typeof updateSetGroup>[1]) => void updateSetGroup(group.id, patch);
+  const followIds = follow?.ids;
+  const setLoad = (next: PlannedLoad) => void setSetGroupLoad(group.id, next, followIds);
+  const adjustLoad = (delta: number) => void adjustSetGroup(group.id, 'load', delta, followIds);
   const load = group.load;
 
   return (
-    <Sheet open title={formatSetGroup(group, perSide)} onClose={onClose}>
+    <Sheet open title={label ?? formatSetGroup(group, perSide)} onClose={onClose}>
       <div className="stack">
-        <RangeEditor group={group} field="sets" label={perSide ? 'Set per sida' : 'Set'} example="3–4" />
-        <RangeEditor group={group} field="reps" label="Reps" example="8–10" />
+        {follow && (
+          <div className="muted small">
+            Det du ändrar får samma värde i alla veckor. Resten lämnas som det är.
+            {follow.mixed.length > 0 && (
+              <>
+                <div style={{ margin: '8px 0 6px' }}>
+                  Skiljer sig mellan veckorna. Tryck för att använda värdet från vecka {follow.week} i alla:
+                </div>
+                <div className="row wrap">
+                  {follow.mixed.map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      className="btn small"
+                      onClick={() => void copySetGroupField(group.id, f, follow.ids)}
+                    >
+                      {FIELD_LABEL[f]}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        <RangeEditor group={group} followIds={followIds} field="sets" label={perSide ? 'Set per sida' : 'Set'} example="3–4" />
+        <RangeEditor group={group} followIds={followIds} field="reps" label="Reps" example="8–10" />
 
         <IntensityPicker
           kind={group.intensityKind ?? 'rpe'}
           value={group.intensityValue}
-          onChange={(intensityKind, intensityValue) => update({ intensityKind, intensityValue })}
+          onChange={(kind, value) => void setSetGroupIntensity(group.id, kind, value, followIds)}
         />
 
         <div className="field">
@@ -65,7 +100,7 @@ export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: P
                 key={k.kind}
                 type="button"
                 aria-pressed={load.kind === k.kind}
-                onClick={() => load.kind !== k.kind && update({ load: DEFAULT_LOAD[k.kind] })}
+                onClick={() => load.kind !== k.kind && setLoad(DEFAULT_LOAD[k.kind])}
               >
                 {k.label}
               </button>
@@ -78,8 +113,8 @@ export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: P
             value={load.value}
             step={2.5}
             bigStep={10}
-            onAdjust={(d) => void adjustSetGroup(group.id, 'load', d)}
-            onChange={(v) => v !== undefined && update({ load: { kind: 'kg', value: v } })}
+            onAdjust={adjustLoad}
+            onChange={(v) => v !== undefined && setLoad({ kind: 'kg', value: v })}
           />
         )}
         {load.kind === 'percent' && (
@@ -89,8 +124,8 @@ export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: P
             value={load.value}
             step={2.5}
             bigStep={10}
-            onAdjust={(d) => void adjustSetGroup(group.id, 'load', d)}
-            onChange={(v) => v !== undefined && update({ load: { kind: 'percent', value: v } })}
+            onAdjust={adjustLoad}
+            onChange={(v) => v !== undefined && setLoad({ kind: 'percent', value: v })}
           />
         )}
         {load.kind === 'relative' && (
@@ -101,8 +136,8 @@ export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: P
             step={2.5}
             bigStep={10}
             min={-100}
-            onAdjust={(d) => void adjustSetGroup(group.id, 'load', d)}
-            onChange={(v) => v !== undefined && update({ load: { kind: 'relative', value: v } })}
+            onAdjust={adjustLoad}
+            onChange={(v) => v !== undefined && setLoad({ kind: 'relative', value: v })}
           />
         )}
 
@@ -111,11 +146,11 @@ export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: P
             type="button"
             className="btn danger block"
             onClick={() => {
-              void deleteSetGroup(group.id);
+              void deleteSetGroups([group.id, ...(followIds ?? [])]);
               onClose();
             }}
           >
-            Ta bort raden
+            {follow ? 'Ta bort raden i alla veckor' : 'Ta bort raden'}
           </button>
         )}
         <button type="button" className="btn primary block big" onClick={onClose}>
@@ -128,13 +163,14 @@ export function SetGroupSheet({ group, isFirst, perSide, canDelete, onClose }: P
 
 interface RangeProps {
   group: PlannedSetGroup;
+  followIds: readonly string[] | undefined;
   field: RangeField;
   label: string;
   example: string;
 }
 
 /** Antal set eller reps: ett värde, eller ett intervall med två fält ("8 – 10"). */
-function RangeEditor({ group, field, label, example }: RangeProps) {
+function RangeEditor({ group, followIds, field, label, example }: RangeProps) {
   const min = field === 'sets' ? group.setCount : group.reps;
   const max = field === 'sets' ? group.setCountMax : group.repsMax;
   const isRange = max !== undefined;
@@ -145,8 +181,8 @@ function RangeEditor({ group, field, label, example }: RangeProps) {
       step={1}
       min={1}
       decimals={false}
-      onChange={(v) => v !== undefined && void setSetGroupRangeEnd(group.id, field, end, v)}
-      onAdjust={(d) => void adjustSetGroup(group.id, { range: field, end }, d)}
+      onChange={(v) => v !== undefined && void setSetGroupRangeEnd(group.id, field, end, v, followIds)}
+      onAdjust={(d) => void adjustSetGroup(group.id, { range: field, end }, d, followIds)}
     />
   );
 
@@ -161,7 +197,7 @@ function RangeEditor({ group, field, label, example }: RangeProps) {
         stepper('min', min, label)
       )}
       <label className="checkbox-row small">
-        <input type="checkbox" checked={isRange} onChange={() => void toggleSetGroupRange(group.id, field)} />
+        <input type="checkbox" checked={isRange} onChange={() => void toggleSetGroupRange(group.id, field, followIds)} />
         Intervall (t.ex. {example})
       </label>
     </div>

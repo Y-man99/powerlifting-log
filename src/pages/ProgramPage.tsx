@@ -4,7 +4,7 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { NumberStepper } from '../components/NumberStepper';
 import { Dialog, Sheet } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
@@ -105,6 +105,11 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
         )}
 
         <div className="stack" style={{ gap: 8 }}>
+          {weeks > 1 && (
+            <Link to={`/program/${program.id}/alla-veckor/1`} className="btn block">
+              Ändra en dag i alla veckor
+            </Link>
+          )}
           {weekDays.length > 0 && (
             <button type="button" className="btn block" onClick={() => setPanel('duplicate')}>
               Duplicera vecka {week} …
@@ -231,7 +236,7 @@ function DuplicateSheet({ week, onSave, onClose }: { week: number; onSave: (time
           onChange={(v) => setTimes(Math.min(Math.max(v ?? 1, 1), 20))}
         />
         <p className="small muted">
-          Kopiorna läggs sist i programmet. Ändra sedan det som skiljer sig, t.ex. vikter eller RPE.
+          Kopiorna läggs sist i programmet. Ändra sedan det som skiljer sig, t.ex. RPE, med Ändra en dag i alla veckor.
         </p>
         <button type="button" className="btn primary big block" onClick={() => onSave(times)}>
           Lägg till {times} {times === 1 ? 'vecka' : 'veckor'}

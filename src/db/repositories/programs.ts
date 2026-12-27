@@ -7,8 +7,10 @@
  */
 import { compact } from '../../domain/compact';
 import { newId } from '../../domain/ids';
-import { adjustRange, formatSetGroup, toggleRange, type Range } from '../../domain/prescription';
+import { stepIntensity } from '../../domain/intensity';
+import { adjustRange, formatSetGroup, shiftRange, toggleRange, type Range } from '../../domain/prescription';
 import { copyDayTrees, type DayTree } from '../../domain/programCopy';
+import { copyField, type GroupField } from '../../domain/programWeeks';
 import type {
   Exercise,
   IntensityKind,
@@ -394,18 +396,52 @@ export async function addSetGroup(plannedExerciseId: string): Promise<string> {
   });
 }
 
-export type SetGroupPatch = Partial<{
-  intensityKind: IntensityKind;
-  intensityValue: number | undefined;
-  load: PlannedLoad;
-}>;
-
-export async function updateSetGroup(groupId: string, patch: SetGroupPatch): Promise<void> {
+/**
+ * Ändrar ett fält på en rad i planen, utifrån värdet i databasen just nu.
+ *
+ * `followIds` är samma rad i andra veckor. De får samma värde i just det
+ * fältet, medan allt annat (t.ex. RPE per vecka) lämnas orört.
+ */
+async function changeSetGroup(
+  groupId: string,
+  field: GroupField,
+  change: (g: PlannedSetGroup) => PlannedSetGroup,
+  followIds: readonly string[] = [],
+): Promise<void> {
   await db.transaction('rw', db.plannedSetGroups, async () => {
     const g = await db.plannedSetGroups.get(groupId);
     if (!g) return;
-    await db.plannedSetGroups.put(compact({ ...g, ...patch }));
+    const next = compact(change(g));
+    const others = (await db.plannedSetGroups.bulkGet([...followIds])).filter((o) => o !== undefined);
+    await db.plannedSetGroups.bulkPut([next, ...others.map((o) => copyField(next, o, field))]);
   });
+}
+
+/** Ger raderna i `followIds` samma värde som `groupId` i ett fält. */
+export async function copySetGroupField(groupId: string, field: GroupField, followIds: readonly string[]): Promise<void> {
+  await changeSetGroup(groupId, field, (g) => g, followIds);
+}
+
+export async function setSetGroupIntensity(
+  groupId: string,
+  intensityKind: IntensityKind,
+  intensityValue: number | undefined,
+  followIds?: readonly string[],
+): Promise<void> {
+  await changeSetGroup(groupId, 'intensity', (g) => ({ ...g, intensityKind, intensityValue }), followIds);
+}
+
+/** RPE/RIR ett steg upp eller ned. */
+export async function stepSetGroupIntensity(groupId: string, direction: -1 | 1): Promise<void> {
+  const { defaultIntensityKind } = await getSettings();
+  await changeSetGroup(groupId, 'intensity', (g) => {
+    const intensityKind = g.intensityKind ?? defaultIntensityKind;
+    return { ...g, intensityKind, intensityValue: stepIntensity(intensityKind, g.intensityValue, direction) };
+  });
+}
+
+export async function setSetGroupLoad(groupId: string, load: PlannedLoad, followIds?: readonly string[]): Promise<void> {
+  await changeSetGroup(groupId, 'load', (g) => ({ ...g, load }), followIds);
 }
 
 /** Antal set eller reps – båda kan vara ett intervall (3–4 set, 8–10 reps). */
@@ -416,63 +452,152 @@ function getRange(g: PlannedSetGroup, field: RangeField): Range {
 }
 
 function withRange(g: PlannedSetGroup, field: RangeField, r: Range): PlannedSetGroup {
-  return compact(
-    field === 'sets' ? { ...g, setCount: r.min, setCountMax: r.max } : { ...g, reps: r.min, repsMax: r.max },
-  );
+  return field === 'sets' ? { ...g, setCount: r.min, setCountMax: r.max } : { ...g, reps: r.min, repsMax: r.max };
 }
 
 /**
  * Ökar/minskar ett tal relativt värdet i databasen, så att snabba tryck på
  * −/+ aldrig tappas (samma princip som adjustSetNumber för pass).
+ * `end: 'both'` flyttar hela intervallet.
  */
 export async function adjustSetGroup(
   groupId: string,
-  target: { range: RangeField; end: 'min' | 'max' } | 'load',
+  target: { range: RangeField; end: 'min' | 'max' | 'both' } | 'load',
   delta: number,
+  followIds?: readonly string[],
 ): Promise<void> {
+  if (target === 'load') {
+    await changeSetGroup(
+      groupId,
+      'load',
+      (g) => {
+        if (g.load.kind === 'none') return g;
+        const min = g.load.kind === 'relative' ? -100 : 0;
+        const value = Math.max(min, Math.round((g.load.value + delta) * 1000) / 1000);
+        return { ...g, load: { ...g.load, value } };
+      },
+      followIds,
+    );
+    return;
+  }
+  const { range, end } = target;
+  await changeSetGroup(
+    groupId,
+    range,
+    (g) => {
+      const r = getRange(g, range);
+      return withRange(g, range, end === 'both' ? shiftRange(r, delta) : adjustRange(r, end, delta));
+    },
+    followIds,
+  );
+}
+
+/** Sätter ena änden av ett intervall till ett inskrivet värde. */
+export async function setSetGroupRangeEnd(
+  groupId: string,
+  field: RangeField,
+  end: 'min' | 'max',
+  value: number,
+  followIds?: readonly string[],
+): Promise<void> {
+  await changeSetGroup(
+    groupId,
+    field,
+    (g) => {
+      const r = getRange(g, field);
+      const current = end === 'min' ? r.min : (r.max ?? r.min);
+      return withRange(g, field, adjustRange(r, end, Math.round(value) - current));
+    },
+    followIds,
+  );
+}
+
+/** Slår på/av intervall för antal set eller reps. */
+export async function toggleSetGroupRange(
+  groupId: string,
+  field: RangeField,
+  followIds?: readonly string[],
+): Promise<void> {
+  await changeSetGroup(
+    groupId,
+    field,
+    (g) => withRange(g, field, toggleRange(getRange(g, field), field === 'reps' ? 2 : 1)),
+    followIds,
+  );
+}
+
+export async function deleteSetGroups(groupIds: readonly string[]): Promise<void> {
   await db.transaction('rw', db.plannedSetGroups, async () => {
-    const g = await db.plannedSetGroups.get(groupId);
-    if (!g) return;
-    if (target === 'load') {
-      if (g.load.kind === 'none') return;
-      const min = g.load.kind === 'relative' ? -100 : 0;
-      const value = Math.max(min, Math.round((g.load.value + delta) * 1000) / 1000);
-      await db.plannedSetGroups.put({ ...g, load: { ...g.load, value } });
-    } else {
-      await db.plannedSetGroups.put(withRange(g, target.range, adjustRange(getRange(g, target.range), target.end, delta)));
+    for (const groupId of groupIds) {
+      const g = await db.plannedSetGroups.get(groupId);
+      if (!g) continue;
+      await db.plannedSetGroups.delete(groupId);
+      const rest = (await db.plannedSetGroups.where('plannedExerciseId').equals(g.plannedExerciseId).toArray()).sort(
+        byPosition,
+      );
+      await db.plannedSetGroups.bulkPut(rest.map((r, i) => ({ ...r, position: i })));
     }
   });
 }
 
-/** Sätter ena änden av ett intervall till ett inskrivet värde. */
-export async function setSetGroupRangeEnd(groupId: string, field: RangeField, end: 'min' | 'max', value: number): Promise<void> {
-  await db.transaction('rw', db.plannedSetGroups, async () => {
-    const g = await db.plannedSetGroups.get(groupId);
-    if (!g) return;
-    const r = getRange(g, field);
-    const current = end === 'min' ? r.min : (r.max ?? r.min);
-    await db.plannedSetGroups.put(withRange(g, field, adjustRange(r, end, Math.round(value) - current)));
+// ---------------------------------------------------------------------------
+// Samma dag i flera veckor
+// ---------------------------------------------------------------------------
+
+/** Lägger till övningen sist på flera dagar. */
+export async function addPlannedExerciseToDays(dayIds: readonly string[], exerciseId: string): Promise<void> {
+  await db.transaction('rw', db.plannedExercises, db.plannedSetGroups, db.settings, async () => {
+    for (const dayId of dayIds) await addPlannedExercise(dayId, exerciseId);
   });
 }
 
-/** Slår på/av intervall för antal set eller reps. */
-export async function toggleSetGroupRange(groupId: string, field: RangeField): Promise<void> {
+/** Lägger till en ny rad sist på flera övningar, t.ex. samma övning i alla veckor. */
+export async function addSetGroups(plannedExerciseIds: readonly string[]): Promise<void> {
   await db.transaction('rw', db.plannedSetGroups, async () => {
-    const g = await db.plannedSetGroups.get(groupId);
-    if (!g) return;
-    await db.plannedSetGroups.put(withRange(g, field, toggleRange(getRange(g, field), field === 'reps' ? 2 : 1)));
+    for (const id of plannedExerciseIds) await addSetGroup(id);
   });
 }
 
-export async function deleteSetGroup(groupId: string): Promise<void> {
+/** Tar bort flera planerade övningar, t.ex. samma övning i alla veckor. */
+export async function removePlannedExercises(ids: readonly string[]): Promise<void> {
+  await db.transaction('rw', db.plannedExercises, db.plannedSetGroups, async () => {
+    for (const id of ids) await removePlannedExercise(id);
+  });
+}
+
+/** Kopierar en planerad övning med alla rader till en annan dag. */
+export async function copyPlannedExerciseToDay(plannedExerciseId: string, dayId: string): Promise<void> {
+  await db.transaction('rw', db.plannedExercises, db.plannedSetGroups, async () => {
+    const source = await db.plannedExercises.get(plannedExerciseId);
+    if (!source) return;
+    const position = await db.plannedExercises.where('programDayId').equals(dayId).count();
+    const copy: PlannedExercise = { ...source, id: newId(), programDayId: dayId, position };
+    await db.plannedExercises.add(copy);
+    await copyMissingSetGroups(source.id, copy.id);
+  });
+}
+
+/** Lägger till raderna som finns i `fromId` men saknas sist i `toId`. */
+export async function copyMissingSetGroups(fromId: string, toId: string): Promise<void> {
   await db.transaction('rw', db.plannedSetGroups, async () => {
-    const g = await db.plannedSetGroups.get(groupId);
-    if (!g) return;
-    await db.plannedSetGroups.delete(groupId);
-    const rest = (await db.plannedSetGroups.where('plannedExerciseId').equals(g.plannedExerciseId).toArray()).sort(
-      byPosition,
+    const from = (await db.plannedSetGroups.where('plannedExerciseId').equals(fromId).toArray()).sort(byPosition);
+    const count = await db.plannedSetGroups.where('plannedExerciseId').equals(toId).count();
+    await db.plannedSetGroups.bulkAdd(from.slice(count).map((g) => ({ ...g, id: newId(), plannedExerciseId: toId })));
+  });
+}
+
+/** Sätter ordningen på övningarna. Listan får innehålla övningar från flera dagar. */
+export async function setPlannedExerciseOrder(ids: readonly string[]): Promise<void> {
+  await db.transaction('rw', db.plannedExercises, async () => {
+    const next = new Map<string, number>();
+    const rows = (await db.plannedExercises.bulkGet([...ids])).filter((r) => r !== undefined);
+    await db.plannedExercises.bulkPut(
+      rows.map((r) => {
+        const position = next.get(r.programDayId) ?? 0;
+        next.set(r.programDayId, position + 1);
+        return { ...r, position };
+      }),
     );
-    await db.plannedSetGroups.bulkPut(rest.map((r, i) => ({ ...r, position: i })));
   });
 }
 
