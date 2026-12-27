@@ -28,6 +28,9 @@ import { formatDate } from '../domain/format';
 import { formatSetGroup } from '../domain/prescription';
 import { slotOf } from '../domain/programWeeks';
 import { dateForDay, formatShortDate } from '../domain/schedule';
+import { formatGroupSuggestions } from '../domain/weightSuggestion';
+import { useOneRms } from '../hooks/useOneRms';
+import { useSettings } from '../hooks/useSettings';
 
 export function ProgramDayPage() {
   const { id = '', dayId = '' } = useParams();
@@ -54,6 +57,8 @@ function DayView({ program: detail, day }: ViewProps) {
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [activeWorkoutId, setActiveWorkoutId] = useState<string | null>(null);
+  const { weightStepKg } = useSettings();
+  const oneRms = useOneRms(day.exercises.map((ex) => ex.plannedExercise.exerciseId));
   const backTo = `/program/${program.id}`;
 
   let editing: { group: PlannedExerciseDetail['groups'][number]; isFirst: boolean; count: number; perSide: boolean } | undefined;
@@ -117,6 +122,12 @@ function DayView({ program: detail, day }: ViewProps) {
 
         {day.exercises.map((ex, i) => (
           <PlannedExerciseCard
+            suggestions={formatGroupSuggestions(
+              ex.groups,
+              oneRms.get(ex.plannedExercise.exerciseId),
+              ex.exercise?.unilateral,
+              weightStepKg,
+            )}
             key={ex.plannedExercise.id}
             detail={ex}
             isFirst={i === 0}
@@ -232,12 +243,14 @@ function DayView({ program: detail, day }: ViewProps) {
 
 interface CardProps {
   detail: PlannedExerciseDetail;
+  /** Föreslagen vikt per rad, utifrån RPE och e1RM. */
+  suggestions: (string | undefined)[];
   isFirst: boolean;
   isLast: boolean;
   onOpenGroup: (groupId: string) => void;
 }
 
-function PlannedExerciseCard({ detail, isFirst, isLast, onOpenGroup }: CardProps) {
+function PlannedExerciseCard({ detail, suggestions, isFirst, isLast, onOpenGroup }: CardProps) {
   const { plannedExercise: pe, exercise, groups } = detail;
   const [toolsOpen, setToolsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(pe.notes));
@@ -289,9 +302,12 @@ function PlannedExerciseCard({ detail, isFirst, isLast, onOpenGroup }: CardProps
       )}
 
       <div className="set-list">
-        {groups.map((g) => (
+        {groups.map((g, i) => (
           <button key={g.id} type="button" className="group-row" onClick={() => onOpenGroup(g.id)}>
-            {formatSetGroup(g, exercise?.unilateral)}
+            <span>
+              {formatSetGroup(g, exercise?.unilateral)}
+              {suggestions[i] && <span className="suggested"> {suggestions[i]}</span>}
+            </span>
             <span className="chevron">›</span>
           </button>
         ))}

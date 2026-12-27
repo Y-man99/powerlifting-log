@@ -11,6 +11,7 @@ import { toRpe } from '../../domain/intensity';
 import { pickLastPerformance } from '../../domain/lastPerformance';
 import { expandSetGroups, recomputeRelativeWeights } from '../../domain/prescription';
 import { setsForSide, sidesFor } from '../../domain/sides';
+import { currentOneRm, suggestWeight, type OneRms } from '../../domain/weightSuggestion';
 import { completedSetCount, totalVolume } from '../../domain/volume';
 import type { Exercise, IntensityKind, SetSide, Workout, WorkoutExercise, WorkoutSet } from '../../domain/types';
 import { db } from '../db';
@@ -128,19 +129,39 @@ export async function loadOccasions(exerciseId: string): Promise<Occasion[]> {
 export async function loadPreviousOccasions(
   exerciseId: string,
   workoutId?: string,
-): Promise<{ last: Occasion | undefined; previous: Occasion[] }> {
+): Promise<{ last: Occasion | undefined; previous: Occasion[]; before: number }> {
   const { lastFromSameWeekday } = await getSettings();
   const current = workoutId ? await db.workouts.get(workoutId) : undefined;
   const before = current?.startedAt ?? Date.now();
   const previous = (await loadOccasions(exerciseId)).filter(
     (o) => o.workout.id !== workoutId && o.startedAt < before,
   );
-  return { last: pickLastPerformance(previous, before, lastFromSameWeekday), previous };
+  return { last: pickLastPerformance(previous, before, lastFromSameWeekday), previous, before };
 }
 
 /** Förra gången övningen gjordes. Används för att fylla i förslag på nya set. */
 export async function getLastPerformance(exerciseId: string, workoutId?: string): Promise<Occasion | undefined> {
   return (await loadPreviousOccasions(exerciseId, workoutId)).last;
+}
+
+/**
+ * Aktuellt e1RM per övning, för viktförslag. Övningar utan historik saknas,
+ * och allt är tomt om inställningen `suggestWeightFromRpe` är av.
+ */
+export async function loadOneRms(exerciseIds: readonly string[], workoutId?: string): Promise<Map<string, OneRms>> {
+  if (!(await getSettings()).suggestWeightFromRpe) return new Map();
+  const entries = await Promise.all(
+    [...new Set(exerciseIds)].map(async (id) => {
+      const { previous, before } = await loadPreviousOccasions(id, workoutId);
+      const oneRms: OneRms = {
+        both: currentOneRm(previous, before),
+        left: currentOneRm(previous, before, 'left'),
+        right: currentOneRm(previous, before, 'right'),
+      };
+      return [id, oneRms] as const;
+    }),
+  );
+  return new Map(entries.filter(([, r]) => r.both ?? r.left ?? r.right));
 }
 
 // ---------------------------------------------------------------------------
@@ -161,7 +182,8 @@ export async function startFreeWorkout(): Promise<string> {
 /**
  * Startar ett planerat pass från ett program. Planen fylls i som förslag:
  * varje set får en kopia av planen (`planned`) och föreslagna värden.
- * Där planen inte anger vikt föreslås vikten från förra gången övningen gjordes.
+ * Där planen inte anger vikt räknas den ut från reps, RPE och ditt e1RM. Går
+ * inte det föreslås vikten från förra gången övningen gjordes.
  *
  * Returnerar { activeId } i stället om ett annat pass redan pågår.
  */
@@ -185,6 +207,7 @@ export async function startPlannedWorkout(
   const lastByExercise = new Map(
     await Promise.all(pes.map(async (pe) => [pe.exerciseId, await getLastPerformance(pe.exerciseId)] as const)),
   );
+  const oneRms = await loadOneRms(pes.map((pe) => pe.exerciseId));
   const exercises = new Map((await db.exercises.bulkGet(pes.map((pe) => pe.exerciseId))).map((e) => [e?.id, e]));
 
   const workout: Workout = { id: newId(), startedAt: Date.now(), programId, programDayNumber: dayNumber };
@@ -201,8 +224,14 @@ export async function startPlannedWorkout(
     const built = expanded
       .flatMap((e, n) =>
         sides.map(({ side, last: prev }) => {
-          const suggested = e.planned.relativePercent === undefined ? (prev[n] ?? prev.at(-1))?.weightKg : undefined;
-          return { e, side, weightKg: e.weightKg ?? suggested };
+          if (e.weightKg !== undefined || e.planned.relativePercent !== undefined) return { e, side, weightKg: e.weightKg };
+          const e1rm = oneRms.get(pe.exerciseId)?.[side ?? 'both']?.e1rm;
+          const canCalculate =
+            e1rm !== undefined && e.reps !== undefined && e.intensityKind && e.intensityValue !== undefined && e.planned.percent === undefined;
+          const weightKg = canCalculate
+            ? suggestWeight(e1rm, e.reps!, toRpe(e.intensityKind!, e.intensityValue!), settings.weightStepKg)
+            : (prev[n] ?? prev.at(-1))?.weightKg;
+          return { e, side, weightKg };
         }),
       )
       .map(({ e, side, weightKg }, position) => ({

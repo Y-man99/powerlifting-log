@@ -4,9 +4,13 @@
 import { adjustSetNumber, deleteSet, toggleSetCompleted, updateSet } from '../db/repositories/workouts';
 import { useSettings } from '../hooks/useSettings';
 import { roundOneRm, setOneRm } from '../domain/e1rm';
-import { formatNumber } from '../domain/format';
+import { formatDate, formatNumber } from '../domain/format';
+import { formatIntensity } from '../domain/intensity';
+import { formatSetCompact } from '../domain/setFormat';
 import { SIDE_LABEL } from '../domain/sides';
 import type { WorkoutSet } from '../domain/types';
+import { suggestWeight, type OneRmSource } from '../domain/weightSuggestion';
+import { useOneRms } from '../hooks/useOneRms';
 import { IntensityPicker } from './IntensityPicker';
 import { NumberStepper } from './NumberStepper';
 import { Sheet } from './Overlays';
@@ -15,11 +19,14 @@ interface Props {
   set: WorkoutSet | undefined;
   setNumber: number;
   exerciseName: string;
+  exerciseId: string;
+  workoutId: string;
   onClose: () => void;
 }
 
-export function SetEditorSheet({ set, setNumber, exerciseName, onClose }: Props) {
+export function SetEditorSheet({ set, setNumber, exerciseName, exerciseId, workoutId, onClose }: Props) {
   const settings = useSettings();
+  const oneRms = useOneRms(exerciseId ? [exerciseId] : [], workoutId).get(exerciseId);
   if (!set) return null;
 
   const done = set.completedAt !== undefined;
@@ -35,6 +42,7 @@ export function SetEditorSheet({ set, setNumber, exerciseName, onClose }: Props)
           onChange={(weightKg) => void updateSet(set.id, { weightKg })}
           onAdjust={(delta) => void adjustSetNumber(set.id, 'weightKg', delta)}
         />
+        {!done && <SuggestionLine set={set} oneRm={oneRms?.[set.side ?? 'both']} step={settings.weightStepKg} />}
         <NumberStepper
           label="Reps"
           value={set.reps}
@@ -92,6 +100,30 @@ export function SetEditorSheet({ set, setNumber, exerciseName, onClose }: Props)
         </div>
       </div>
     </Sheet>
+  );
+}
+
+/** "3 reps @ RPE 8 ≈ 142,5 kg" med en knapp som använder vikten. */
+function SuggestionLine({ set, oneRm, step }: { set: WorkoutSet; oneRm: OneRmSource | undefined; step: number }) {
+  // Har planen en egen vikt eller en procentsats är det den som gäller.
+  const p = set.planned;
+  const hasPlannedLoad = p?.weightKg !== undefined || p?.percent !== undefined || p?.relativePercent !== undefined;
+  if (!oneRm || hasPlannedLoad || !set.reps || set.rpe === undefined || !set.intensityKind) return null;
+  const weightKg = suggestWeight(oneRm.e1rm, set.reps, set.rpe, step);
+  return (
+    <div className="row" style={{ marginTop: -8 }}>
+      <div className="small muted" style={{ flex: 1 }}>
+        {set.reps} reps @ {formatIntensity(set.intensityKind, set.intensityValue ?? set.rpe)} ≈{' '}
+        <strong>{formatNumber(weightKg)} kg</strong>
+        <br />
+        Från {formatSetCompact({ ...oneRm.set, side: undefined })}, {formatDate(oneRm.startedAt)}
+      </div>
+      {weightKg !== set.weightKg && (
+        <button type="button" className="btn small" onClick={() => void updateSet(set.id, { weightKg })}>
+          Använd
+        </button>
+      )}
+    </div>
   );
 }
 

@@ -26,6 +26,9 @@ import { formatNumber } from '../domain/format';
 import { formatLoad, formatRange, formatSetGroup } from '../domain/prescription';
 import { buildSlot, mixedFields, slotOf, type GroupField, type SlotExercise, type SlotWeek } from '../domain/programWeeks';
 import type { PlannedSetGroup } from '../domain/types';
+import { formatGroupSuggestions } from '../domain/weightSuggestion';
+import { useOneRms } from '../hooks/useOneRms';
+import { useSettings } from '../hooks/useSettings';
 
 const FIELDS: { key: GroupField; label: string }[] = [
   { key: 'intensity', label: 'RPE/RIR' },
@@ -184,6 +187,12 @@ interface ExerciseWeeksProps {
 
 function ExerciseWeeks({ name, exercise, weeks, targets, field, onOpen, onRemove }: ExerciseWeeksProps) {
   const { cells } = exercise;
+  const { weightStepKg } = useSettings();
+  const exerciseId = cells.find((c) => c)?.plannedExercise.exerciseId ?? '';
+  const oneRms = useOneRms(exerciseId ? [exerciseId] : []).get(exerciseId);
+  const suggestions = cells.map((c) =>
+    formatGroupSuggestions(c?.groups ?? [], oneRms, c?.exercise?.unilateral, weightStepKg),
+  );
   const rowCount = Math.max(...cells.map((c) => c?.groups.length ?? 0));
   // Förlaga för veckor där övningen eller en rad saknas.
   const fullest = cells.find((c) => c?.groups.length === rowCount);
@@ -217,6 +226,7 @@ function ExerciseWeeks({ name, exercise, weeks, targets, field, onOpen, onRemove
                   week={w}
                   group={group}
                   perSide={cell.exercise?.unilateral ?? false}
+                  suggestion={w.isDone ? undefined : suggestions[i]?.[row]}
                   field={field}
                   onOpen={() => onOpen(row, w.week)}
                 />
@@ -285,11 +295,12 @@ interface WeekRowProps {
   week: SlotWeek;
   group: PlannedSetGroup;
   perSide: boolean;
+  suggestion: string | undefined;
   field: GroupField;
   onOpen: () => void;
 }
 
-function WeekRow({ week, group, perSide, field, onOpen }: WeekRowProps) {
+function WeekRow({ week, group, perSide, suggestion, field, onOpen }: WeekRowProps) {
   // Utan vikt finns inget att öka. Välj kg eller % genom att trycka på raden.
   const disabled = field === 'load' && group.load.kind === 'none';
   const label = `vecka ${week.week}`;
@@ -299,6 +310,7 @@ function WeekRow({ week, group, perSide, field, onOpen }: WeekRowProps) {
         <span className="set-num">V{week.week}</span>
         <span>
           {formatSetGroup(group, perSide)}
+          {suggestion && <span className="suggested"> {suggestion}</span>}
           {week.isDone && (
             <>
               {' '}

@@ -25,6 +25,7 @@ export/import, träningsprogram och analys (e1RM, grafer, personliga rekord och 
    - [En övnings alla tillfällen](#en-övnings-alla-tillfällen)
    - [Ändra passets tid](#ändra-passets-tid)
    - [Planera fram till tävling](#planera-fram-till-tävling)
+   - [Viktförslag från RPE](#viktförslag-från-rpe)
    - [Unilaterala övningar](#unilaterala-övningar)
    - [Analys](#analys)
    - [CSV till Excel](#csv-till-excel)
@@ -217,6 +218,14 @@ Under **Mer → Tävling** väljer du tävlingsdatum och ser hur många veckor d
 block och veckor per block, och justera sedan varje block för sig. Blocken läggs baklänges från
 tävlingen i hela veckor (måndag–söndag), och tävlingsveckan är sista veckan i sista blocket.
 Nedräkningen visas på **Träna**. Planen är fristående och ändrar inte dina program.
+
+### Viktförslag från RPE
+
+Anger planen reps och RPE (eller RIR) men ingen vikt räknar appen ut vikten, till exempel
+`1 × 3 @ RPE 8 ≈ 142,5 kg`. Den utgår från ditt bästa e1RM de senaste fyra veckorna och samma
+RPE-tabell som i Analys. Förslaget visas i programmet och fylls i när passet startar. I setets
+ändringsruta visas vilket set förslaget bygger på, och **Använd** tar vikten. Utan historik
+eller RPE används vikten från förra gången. Stäng av det under **Mer → Inställningar**.
 
 ### Unilaterala övningar
 

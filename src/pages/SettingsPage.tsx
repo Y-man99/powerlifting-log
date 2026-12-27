@@ -78,6 +78,19 @@ export function SettingsPage() {
             På en onsdag visas och föreslås det du gjorde förra onsdagen. Finns ingen sådan dag de senaste fyra
             veckorna används det senaste passet.
           </p>
+
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={settings.suggestWeightFromRpe}
+              onChange={(e) => void updateSettings({ suggestWeightFromRpe: e.target.checked })}
+            />
+            <span>Föreslå vikt från RPE</span>
+          </label>
+          <p className="muted small" style={{ margin: 0 }}>
+            När planen anger reps och RPE men ingen vikt räknas vikten ut från ditt bästa e1RM de senaste fyra veckorna.
+            Annars föreslås vikten från förra gången.
+          </p>
         </div>
 
         <div className="section-title">Lagring</div>

@@ -232,6 +232,8 @@ export const appSettingsSchema = z.object({
   weightStepKg: z.number().positive().default(2.5),
   /** "Förra gången" = samma veckodag om den finns, annars det senaste passet. */
   lastFromSameWeekday: z.boolean().default(true),
+  /** Räkna ut vikten från e1RM när planen anger reps och RPE men ingen vikt. */
+  suggestWeightFromRpe: z.boolean().default(true),
   /** Nästa tävling, om en är inlagd. */
   competition: competitionSchema.optional(),
 });

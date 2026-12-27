@@ -1268,3 +1268,15 @@ textarea.input {
   width: 56px;
   font-size: 0.9rem;
 }
+
+/* Föreslagen vikt i planen */
+.suggested {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.week-row-main .suggested {
+  display: block;
+}

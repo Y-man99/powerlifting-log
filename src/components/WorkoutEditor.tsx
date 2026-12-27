@@ -40,11 +40,11 @@ export function WorkoutEditor({ detail }: Props) {
   const prs = useLiveQuery(() => loadWorkoutPrs(detail.workout.id), [detail.workout.id]);
 
   // Leta upp setet som är öppet i bottenarket (läses färskt från databasen).
-  let editing: { set: WorkoutExerciseDetail['sets'][number]; setNumber: number; name: string } | undefined;
+  let editing: { set: WorkoutExerciseDetail['sets'][number]; setNumber: number; name: string; exerciseId: string } | undefined;
   for (const ex of detail.exercises) {
     const index = ex.sets.findIndex((s) => s.id === editingSetId);
     const set = ex.sets[index];
-    if (set) editing = { set, setNumber: numberSets(ex.sets)[index] ?? index + 1, name: ex.exercise?.name ?? 'Övning' };
+    if (set) editing = { set, setNumber: numberSets(ex.sets)[index] ?? index + 1, name: ex.exercise?.name ?? 'Övning', exerciseId: ex.workoutExercise.exerciseId };
   }
 
   return (
@@ -86,6 +86,8 @@ export function WorkoutEditor({ detail }: Props) {
         set={editing?.set}
         setNumber={editing?.setNumber ?? 1}
         exerciseName={editing?.name ?? ''}
+        exerciseId={editing?.exerciseId ?? ''}
+        workoutId={detail.workout.id}
         onClose={() => setEditingSetId(null)}
       />
     </div>
