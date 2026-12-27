@@ -4,7 +4,8 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { AllWeeksButton } from '../components/AllWeeksButton';
 import { NumberStepper } from '../components/NumberStepper';
 import { Dialog, Sheet } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
@@ -105,10 +106,8 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
         )}
 
         <div className="stack" style={{ gap: 8 }}>
-          {weeks > 1 && (
-            <Link to={`/program/${program.id}/alla-veckor/1`} className="btn block">
-              Ändra en dag i alla veckor
-            </Link>
+          {weeks > 0 && (
+            <AllWeeksButton programId={program.id} slot={1} enabled={weeks > 1} label="Ändra en dag i alla veckor" />
           )}
           {weekDays.length > 0 && (
             <button type="button" className="btn block" onClick={() => setPanel('duplicate')}>

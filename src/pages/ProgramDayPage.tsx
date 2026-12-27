@@ -5,6 +5,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { AllWeeksButton } from '../components/AllWeeksButton';
 import { Dialog, Sheet } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
 import { ReorderSheet } from '../components/ReorderSheet';
@@ -132,11 +133,12 @@ function DayView({ program: detail, day }: ViewProps) {
           + Lägg till övning
         </button>
 
-        {detail.days.length > 7 && (
-          <Link to={`/program/${program.id}/alla-veckor/${slotOf(day.day.dayNumber)}`} className="btn block">
-            Ändra dagen i alla veckor
-          </Link>
-        )}
+        <AllWeeksButton
+          programId={program.id}
+          slot={slotOf(day.day.dayNumber)}
+          enabled={detail.days.length > 7}
+          label="Ändra dagen i alla veckor"
+        />
 
         <div className="section-title">Om dagen</div>
         <textarea
