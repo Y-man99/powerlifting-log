@@ -129,6 +129,7 @@ function DayView({ program: detail, day }: ViewProps) {
               weightStepKg,
             )}
             key={ex.plannedExercise.id}
+            programId={program.id}
             detail={ex}
             isFirst={i === 0}
             isLast={i === day.exercises.length - 1}
@@ -242,6 +243,7 @@ function DayView({ program: detail, day }: ViewProps) {
 }
 
 interface CardProps {
+  programId: string;
   detail: PlannedExerciseDetail;
   /** Föreslagen vikt per rad, utifrån RPE och e1RM. */
   suggestions: (string | undefined)[];
@@ -250,7 +252,7 @@ interface CardProps {
   onOpenGroup: (groupId: string) => void;
 }
 
-function PlannedExerciseCard({ detail, suggestions, isFirst, isLast, onOpenGroup }: CardProps) {
+function PlannedExerciseCard({ programId, detail, suggestions, isFirst, isLast, onOpenGroup }: CardProps) {
   const { plannedExercise: pe, exercise, groups } = detail;
   const [toolsOpen, setToolsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(pe.notes));
@@ -282,6 +284,9 @@ function PlannedExerciseCard({ detail, suggestions, isFirst, isLast, onOpenGroup
           <button type="button" className="btn small" onClick={() => setNotesOpen((o) => !o)}>
             Anteckning
           </button>
+          <Link className="btn small" to={`/program/${programId}/ovning/${pe.exerciseId}`}>
+            Över blocket
+          </Link>
           <button type="button" className="btn small danger" onClick={() => void removePlannedExercise(pe.id)}>
             Ta bort
           </button>
@@ -312,7 +317,7 @@ function PlannedExerciseCard({ detail, suggestions, isFirst, isLast, onOpenGroup
           </button>
         ))}
       </div>
-      <button type="button" className="add-set-btn" onClick={() => void addSetGroup(pe.id).then(onOpenGroup)}>
+      <button type="button" className="btn block add-set-btn" onClick={() => void addSetGroup(pe.id).then(onOpenGroup)}>
         + Rad (t.ex. backoff-set)
       </button>
     </section>

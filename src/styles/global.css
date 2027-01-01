@@ -1280,3 +1280,24 @@ textarea.input {
 .week-row-main .suggested {
   display: block;
 }
+
+/* Övning över blocket */
+.volume-row,
+.session-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.volume-row {
+  min-height: 34px;
+}
+
+.volume-row .set-num {
+  width: 32px;
+  border-radius: 8px;
+}
+
+.session-title {
+  min-height: 44px;
+}

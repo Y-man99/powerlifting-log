@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { shiftRange } from './prescription';
-import { buildSlot, copyField, mixedFields, slotOf } from './programWeeks';
+import {
+  buildExerciseSlots,
+  buildSlot,
+  copyField,
+  formatPlannedVolume,
+  listProgramExercises,
+  mixedFields,
+  slotOf,
+} from './programWeeks';
 import type { PlannedSetGroup } from './types';
 
 const group = (id: string, extra: Partial<PlannedSetGroup> = {}): PlannedSetGroup => ({
@@ -70,5 +78,39 @@ describe('ändra ett fält i alla veckor', () => {
     expect(shiftRange({ min: 8, max: 10 }, 1)).toEqual({ min: 9, max: 11 });
     expect(shiftRange({ min: 1, max: 3 }, -1)).toEqual({ min: 1, max: 3 });
     expect(shiftRange({ min: 3 }, -1)).toEqual({ min: 2 });
+  });
+});
+
+describe('en övning över hela blocket', () => {
+  const days = [day(1, ['bench', 'row'], true), day(3, ['squat', 'bench']), day(8, ['row', 'bench']), day(10, ['squat'])];
+
+  it('hittar alla dagar där övningen finns, med alla veckor', () => {
+    const slots = buildExerciseSlots(days, 'bench');
+    expect(slots.map((s) => [s.slot, s.occurrence, s.exercise.cells.map((c) => c?.plannedExercise.id)])).toEqual([
+      [1, 1, ['1-0', '8-1']],
+      [3, 1, ['3-1', undefined]],
+    ]);
+    expect(slots[0]!.weeks.map((w) => w.isDone)).toEqual([true, false]);
+    expect(buildExerciseSlots(days, 'deadlift')).toEqual([]);
+  });
+
+  it('skiljer på samma övning två gånger samma dag', () => {
+    const slots = buildExerciseSlots([day(1, ['bench', 'row', 'bench'])], 'bench');
+    expect(slots.map((s) => [s.occurrence, s.exercise.cells[0]?.plannedExercise.id])).toEqual([[1, '1-0'], [2, '1-2']]);
+  });
+
+  it('listar programmets övningar med dagar', () => {
+    expect(listProgramExercises(days)).toEqual([
+      { exerciseId: 'bench', slots: [1, 3] },
+      { exerciseId: 'row', slots: [1] },
+      { exerciseId: 'squat', slots: [3] },
+    ]);
+  });
+
+  it('summerar set och reps, även intervall', () => {
+    expect(formatPlannedVolume([group('a', { setCount: 1, reps: 3 }), group('b', { setCount: 4, reps: 6 })])).toBe('5 set · 27 reps');
+    expect(formatPlannedVolume([group('a', { setCount: 3, setCountMax: 4, reps: 8, repsMax: 10 })], true)).toBe(
+      '3–4 set · 24–40 reps per sida',
+    );
   });
 });

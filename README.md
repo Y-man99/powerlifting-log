@@ -172,7 +172,11 @@ hamnar varje dag på nästa datum. Bara ett program kan vara aktivt åt gången.
    **Ändra i alla veckor** för att sätta `1 × 3` överallt på en gång, och använd −/+ på varje
    vecka för RPE, reps, set eller vikt. Bara det du ändrar kopieras mellan veckorna. Veckor där
    passet är gjort ändras inte.
-5. **Aktivera programmet** och välj startdatum.
+5. **Ändra en övning över blocket** visar i stället alla pass med en övning, till exempel
+   bänkpress dag 1, 3 och 5 i alla veckor. Växla mellan **Per dag** och **Per vecka**. Överst
+   syns antal set och reps per vecka. Du kan också lägga till övningen på fler dagar eller ta
+   bort den. Den hamnar sist på dagen, och övriga övningar behåller sin ordning.
+6. **Aktivera programmet** och välj startdatum.
 
 På **Träna** visas dagens pass med en startknapp, och pass som inte blev gjorda. Vilken dag
 som helst kan startas från programmet, till exempel tisdagens pass på onsdagen. Schemat

@@ -3,6 +3,7 @@
  * planeras över hela blocket (t.ex. 1 × 3 varje vecka men med olika RPE).
  */
 import { compact } from './compact';
+import { formatRange } from './prescription';
 import type { PlannedExercise, PlannedSetGroup, ProgramDay } from './types';
 
 /** Det som går att ändra på en rad i planen. Intervall hör ihop med sitt fält. */
@@ -92,4 +93,60 @@ export function buildSlot<E extends ExerciseInput>(
     }
   }
   return { weeks, exercises: [...rows.values()] };
+}
+
+// ---------------------------------------------------------------------------
+// En övning över hela blocket
+// ---------------------------------------------------------------------------
+
+/** En övning på en viss dag i veckan, t.ex. bänkpress dag 3 i vecka 1–4. */
+export interface ExerciseSlot<E> {
+  slot: number;
+  /** 1 = första gången övningen körs den dagen, 2 = andra gången … */
+  occurrence: number;
+  weeks: SlotWeek[];
+  exercise: SlotExercise<E>;
+}
+
+/** Alla dagar i veckan där övningen finns, med alla veckor för varje dag. */
+export function buildExerciseSlots<E extends ExerciseInput>(days: readonly DayInput<E>[], exerciseId: string): ExerciseSlot<E>[] {
+  return [1, 2, 3, 4, 5, 6, 7].flatMap((slot) => {
+    const { weeks, exercises } = buildSlot(days, slot);
+    return exercises
+      .filter((e) => e.cells.some((c) => c?.plannedExercise.exerciseId === exerciseId))
+      .map((exercise, i) => ({ slot, occurrence: i + 1, weeks, exercise }));
+  });
+}
+
+/** Övningarna i programmet och vilka dagar i veckan de körs, i den ordning de först dyker upp. */
+export function listProgramExercises<E extends ExerciseInput>(
+  days: readonly DayInput<E>[],
+): { exerciseId: string; slots: number[] }[] {
+  const byId = new Map<string, Set<number>>();
+  for (const d of [...days].sort((a, b) => a.day.dayNumber - b.day.dayNumber)) {
+    for (const { plannedExercise } of d.exercises) {
+      const slots = byId.get(plannedExercise.exerciseId) ?? new Set<number>();
+      byId.set(plannedExercise.exerciseId, slots.add(slotOf(d.day.dayNumber)));
+    }
+  }
+  return [...byId].map(([exerciseId, slots]) => ({ exerciseId, slots: [...slots].sort((a, b) => a - b) }));
+}
+
+/** Planerat antal set och reps. Intervall (3–4 × 8–10) ger ett lägsta och ett högsta värde. */
+export function plannedVolume(groups: readonly PlannedSetGroup[]) {
+  const total = { sets: 0, setsMax: 0, reps: 0, repsMax: 0 };
+  for (const g of groups) {
+    const setsMax = g.setCountMax ?? g.setCount;
+    total.sets += g.setCount;
+    total.setsMax += setsMax;
+    total.reps += g.setCount * g.reps;
+    total.repsMax += setsMax * (g.repsMax ?? g.reps);
+  }
+  return total;
+}
+
+/** "8 set · 51 reps" eller "3–4 set · 24–40 reps". */
+export function formatPlannedVolume(groups: readonly PlannedSetGroup[], perSide = false): string {
+  const v = plannedVolume(groups);
+  return `${formatRange(v.sets, v.setsMax)} set · ${formatRange(v.reps, v.repsMax)} reps${perSide ? ' per sida' : ''}`;
 }

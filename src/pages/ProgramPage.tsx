@@ -4,7 +4,7 @@
  */
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AllWeeksButton } from '../components/AllWeeksButton';
 import { NumberStepper } from '../components/NumberStepper';
 import { Dialog, Sheet } from '../components/Overlays';
@@ -22,10 +22,11 @@ import {
   updateProgram,
   type ProgramDetail,
 } from '../db/repositories/programs';
+import { listProgramExercises } from '../domain/programWeeks';
 import { currentWeek, daysInWeek, formatShortDate, nextMonday, weekCount } from '../domain/schedule';
 import { useToday } from '../hooks/useToday';
 
-type Panel = 'activate' | 'duplicate' | 'copy' | 'deleteWeek' | 'deleteProgram' | 'details' | null;
+type Panel = 'activate' | 'duplicate' | 'copy' | 'deleteWeek' | 'deleteProgram' | 'details' | 'exercise' | null;
 
 export function ProgramPage() {
   const { id = '' } = useParams();
@@ -109,6 +110,11 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
           {weeks > 0 && (
             <AllWeeksButton programId={program.id} slot={1} enabled={weeks > 1} label="Ändra en dag i alla veckor" />
           )}
+          {weeks > 0 && (
+            <button type="button" className="btn block" onClick={() => setPanel('exercise')}>
+              Ändra en övning över blocket
+            </button>
+          )}
           {weekDays.length > 0 && (
             <button type="button" className="btn block" onClick={() => setPanel('duplicate')}>
               Duplicera vecka {week} …
@@ -140,6 +146,7 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
           onClose={close}
         />
       )}
+      {panel === 'exercise' && <ExerciseSheet detail={detail} onClose={close} />}
       {panel === 'duplicate' && (
         <DuplicateSheet week={week} onSave={(times) => void duplicateWeek(program.id, week, times).then(close)} onClose={close} />
       )}
@@ -217,6 +224,33 @@ function ActivateSheet({ initial, onSave, onClose }: { initial: string; onSave: 
           Spara
         </button>
       </div>
+    </Sheet>
+  );
+}
+
+/** Välj vilken av programmets övningar som ska visas över hela blocket. */
+function ExerciseSheet({ detail, onClose }: { detail: ProgramDetail; onClose: () => void }) {
+  const exercises = listProgramExercises(detail.days);
+  const names = new Map(
+    detail.days.flatMap((d) => d.exercises.map((e) => [e.plannedExercise.exerciseId, e.exercise?.name] as const)),
+  );
+  return (
+    <Sheet open title="Välj övning" onClose={onClose}>
+      {exercises.length === 0 ? (
+        <p className="muted">Programmet har inga övningar än. Öppna en dag och lägg till en övning först.</p>
+      ) : (
+        <div className="list">
+          {exercises.map(({ exerciseId, slots }) => (
+            <Link key={exerciseId} to={`/program/${detail.program.id}/ovning/${exerciseId}`} className="list-item">
+              <div className="list-item-main">
+                <span className="list-item-title">{names.get(exerciseId) ?? 'Okänd övning'}</span>
+                <span className="list-item-sub">Dag {slots.join(', ')}</span>
+              </div>
+              <span className="chevron">›</span>
+            </Link>
+          ))}
+        </div>
+      )}
     </Sheet>
   );
 }

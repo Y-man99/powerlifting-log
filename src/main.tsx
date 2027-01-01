@@ -15,6 +15,7 @@ import { MorePage } from './pages/MorePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PlannedExercisePickerPage } from './pages/PlannedExercisePickerPage';
 import { ProgramDayPage } from './pages/ProgramDayPage';
+import { ProgramExercisePage } from './pages/ProgramExercisePage';
 import { ProgramPage } from './pages/ProgramPage';
 import { ProgramWeeksPage } from './pages/ProgramWeeksPage';
 import { ProgramsPage } from './pages/ProgramsPage';
@@ -43,6 +44,7 @@ const router = createHashRouter([
       { path: '/program/:id', element: <ProgramPage /> },
       { path: '/program/:id/dag/:dayId', element: <ProgramDayPage /> },
       { path: '/program/:id/dag/:dayId/ovning', element: <PlannedExercisePickerPage /> },
+      { path: '/program/:id/ovning/:exerciseId', element: <ProgramExercisePage /> },
       { path: '/program/:id/alla-veckor/:slot', element: <ProgramWeeksPage /> },
       { path: '/program/:id/alla-veckor/:slot/ovning', element: <WeeksExercisePickerPage /> },
       {
