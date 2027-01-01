@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { Button } from './Button';
 
 interface Props {
   programId: string;
@@ -21,18 +22,17 @@ export function AllWeeksButton({ programId, slot, enabled, label }: Props) {
 
   return (
     <div>
-      <button
-        type="button"
-        className="btn block"
+      <Button
+        block
         aria-disabled={!enabled}
         onClick={() => (enabled ? void navigate(`/program/${programId}/alla-veckor/${slot}`) : setShowHelp((s) => !s))}
       >
         {label}
-      </button>
+      </Button>
       <div role="status">
         {!enabled && showHelp && (
           <p className="muted small" style={{ margin: '6px 4px 4px' }}>
-            Programmet har bara en vecka. Duplicera den på programmets sida, så kan du ändra alla veckor samtidigt här.
+            Programmet har bara en vecka. Duplicera den under Fler val på programmets sida, så kan du ändra alla veckor samtidigt här.
           </p>
         )}
       </div>

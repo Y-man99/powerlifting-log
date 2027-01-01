@@ -6,6 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AllWeeksButton } from '../components/AllWeeksButton';
+import { Button } from '../components/Button';
 import { NumberStepper } from '../components/NumberStepper';
 import { Dialog, Sheet } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
@@ -26,7 +27,7 @@ import { listProgramExercises } from '../domain/programWeeks';
 import { currentWeek, daysInWeek, formatShortDate, nextMonday, weekCount } from '../domain/schedule';
 import { useToday } from '../hooks/useToday';
 
-type Panel = 'activate' | 'duplicate' | 'copy' | 'deleteWeek' | 'deleteProgram' | 'details' | 'exercise' | null;
+type Panel = 'activate' | 'duplicate' | 'copy' | 'deleteWeek' | 'deleteProgram' | 'details' | 'exercise' | 'more' | null;
 
 export function ProgramPage() {
   const { id = '' } = useParams();
@@ -46,6 +47,13 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
   const [panel, setPanel] = useState<Panel>(null);
   const close = () => setPanel(null);
 
+  /** Lägger till dagar sist och visar veckan de hamnade i. */
+  const addDays = async (count: number) => {
+    await appendDays(program.id, count);
+    setChosenWeek(weekCount(days.length + count));
+    close();
+  };
+
   const weekDays = daysInWeek(week, days.length);
   const visible = days.filter((d) => weekDays.includes(d.day.dayNumber));
 
@@ -56,9 +64,9 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
         backTo="/program"
         backLabel="Program"
         right={
-          <button type="button" className="btn small" onClick={() => setPanel('details')}>
+          <Button size="small" onClick={() => setPanel('details')}>
             Ändra
-          </button>
+          </Button>
         }
       />
 
@@ -70,18 +78,18 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
               Dag 1 = {formatShortDate(program.startDate)} · {days.length} dagar
             </div>
             <div className="row">
-              <button type="button" className="btn small" onClick={() => setPanel('activate')}>
+              <Button size="small" onClick={() => setPanel('activate')}>
                 Ändra startdatum
-              </button>
-              <button type="button" className="btn small" onClick={() => void deactivateProgram(program.id)}>
+              </Button>
+              <Button size="small" onClick={() => void deactivateProgram(program.id)}>
                 Avaktivera
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
-          <button type="button" className="btn primary block big" onClick={() => setPanel('activate')}>
+          <Button variant="primary" block size="big" onClick={() => setPanel('activate')}>
             Aktivera programmet
-          </button>
+          </Button>
         )}
         {program.notes && <div className="card small">{program.notes}</div>}
 
@@ -97,7 +105,7 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
 
         <div className="section-title">Vecka {week}</div>
         {visible.length === 0 ? (
-          <div className="card empty">Programmet har inga dagar.</div>
+          <div className="card empty">Programmet har inga dagar. Lägg till under Fler val.</div>
         ) : (
           <div className="list">
             {visible.map((d) => (
@@ -111,31 +119,13 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
             <AllWeeksButton programId={program.id} slot={1} enabled={weeks > 1} label="Ändra en dag i alla veckor" />
           )}
           {weeks > 0 && (
-            <button type="button" className="btn block" onClick={() => setPanel('exercise')}>
+            <Button block onClick={() => setPanel('exercise')}>
               Ändra en övning över blocket
-            </button>
+            </Button>
           )}
-          {weekDays.length > 0 && (
-            <button type="button" className="btn block" onClick={() => setPanel('duplicate')}>
-              Duplicera vecka {week} …
-            </button>
-          )}
-          <div className="row">
-            <button type="button" className="btn grow" onClick={() => void appendDays(program.id, 7)}>
-              + Tom vecka
-            </button>
-            <button type="button" className="btn grow" onClick={() => void appendDays(program.id, 1)}>
-              + En dag
-            </button>
-          </div>
-          <button type="button" className="btn block" onClick={() => setPanel('copy')}>
-            Kopiera till nytt block …
-          </button>
-          {weekDays.length > 0 && (
-            <button type="button" className="btn block danger ghost" onClick={() => setPanel('deleteWeek')}>
-              Ta bort vecka {week}
-            </button>
-          )}
+          <Button block ghost onClick={() => setPanel('more')}>
+            ⋯ Fler val
+          </Button>
         </div>
       </div>
 
@@ -145,6 +135,31 @@ function ProgramView({ detail }: { detail: ProgramDetail }) {
           onSave={(date) => void activateProgram(program.id, date).then(close)}
           onClose={close}
         />
+      )}
+      {panel === 'more' && (
+        <Sheet open title="Fler val" onClose={close}>
+          <div className="stack">
+            {weekDays.length > 0 && (
+              <Button block onClick={() => setPanel('duplicate')}>
+                Duplicera vecka {week} …
+              </Button>
+            )}
+            <Button block onClick={() => void addDays(7)}>
+              Lägg till en tom vecka
+            </Button>
+            <Button block onClick={() => void addDays(1)}>
+              Lägg till en dag
+            </Button>
+            <Button block onClick={() => setPanel('copy')}>
+              Kopiera till nytt block …
+            </Button>
+            {weekDays.length > 0 && (
+              <Button block variant="danger" onClick={() => setPanel('deleteWeek')}>
+                Ta bort vecka {week}
+              </Button>
+            )}
+          </div>
+        </Sheet>
       )}
       {panel === 'exercise' && <ExerciseSheet detail={detail} onClose={close} />}
       {panel === 'duplicate' && (
@@ -220,9 +235,9 @@ function ActivateSheet({ initial, onSave, onClose }: { initial: string; onSave: 
         <p className="small muted">
           Dag 2 blir dagen efter, och så vidare. Bara ett program kan vara aktivt – ett annat aktivt program avaktiveras.
         </p>
-        <button type="button" className="btn primary big block" disabled={!date} onClick={() => onSave(date)}>
+        <Button variant="primary" size="big" block disabled={!date} onClick={() => onSave(date)}>
           Spara
-        </button>
+        </Button>
       </div>
     </Sheet>
   );
@@ -271,9 +286,9 @@ function DuplicateSheet({ week, onSave, onClose }: { week: number; onSave: (time
         <p className="small muted">
           Kopiorna läggs sist i programmet. Ändra sedan det som skiljer sig, t.ex. RPE, med Ändra en dag i alla veckor.
         </p>
-        <button type="button" className="btn primary big block" onClick={() => onSave(times)}>
+        <Button variant="primary" size="big" block onClick={() => onSave(times)}>
           Lägg till {times} {times === 1 ? 'vecka' : 'veckor'}
-        </button>
+        </Button>
       </div>
     </Sheet>
   );
@@ -289,9 +304,9 @@ function CopySheet({ sourceName, onSave, onClose }: { sourceName: string; onSave
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <p className="small muted">Hela programmet kopieras. Kopian är inte aktiv och saknar startdatum.</p>
-        <button type="button" className="btn primary big block" onClick={() => onSave(name)}>
+        <Button variant="primary" size="big" block onClick={() => onSave(name)}>
           Kopiera
-        </button>
+        </Button>
       </div>
     </Sheet>
   );
@@ -319,12 +334,12 @@ function DetailsSheet({ name: initialName, notes: initialNotes, onSave, onDelete
           <span>Anteckning (valfri)</span>
           <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </label>
-        <button type="button" className="btn primary big block" onClick={() => onSave(name, notes)}>
+        <Button variant="primary" size="big" block onClick={() => onSave(name, notes)}>
           Spara
-        </button>
-        <button type="button" className="btn danger block" onClick={onDelete}>
+        </Button>
+        <Button variant="danger" block onClick={onDelete}>
           Ta bort programmet
-        </button>
+        </Button>
       </div>
     </Sheet>
   );

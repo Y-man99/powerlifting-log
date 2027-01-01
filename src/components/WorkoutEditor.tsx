@@ -23,6 +23,7 @@ import { latestOnWeekday, weekdayOf, weekdaysIn } from '../domain/occasions';
 import { WEEKDAYS_SHORT } from '../domain/schedule';
 import { summarizeSets } from '../domain/setFormat';
 import { formatSetNumber, numberSets } from '../domain/sides';
+import { Button } from './Button';
 import { Dialog } from './Overlays';
 import { SetEditorSheet } from './SetEditorSheet';
 import { ReorderSheet } from './ReorderSheet';
@@ -49,32 +50,27 @@ export function WorkoutEditor({ detail }: Props) {
 
   return (
     <div className="stack">
-      {detail.exercises.length > 1 && (
-        <button type="button" className="btn small reorder-btn" onClick={() => setReordering(true)}>
-          ↕ Ändra ordning
-        </button>
-      )}
       {detail.exercises.length === 0 && (
         <div className="card empty">Inga övningar än. Lägg till din första övning nedan.</div>
       )}
-      {detail.exercises.map((ex, i) => (
+      {detail.exercises.map((ex) => (
         <ExerciseCard
           key={ex.workoutExercise.id}
           detail={ex}
           workoutId={detail.workout.id}
-          isFirst={i === 0}
-          isLast={i === detail.exercises.length - 1}
+          onReorder={detail.exercises.length > 1 ? () => setReordering(true) : undefined}
           onOpenSet={setEditingSetId}
           prs={prs}
         />
       ))}
-      <button
-        type="button"
-        className="btn big block primary"
+      <Button
+        size="big"
+        block
+        variant="primary"
         onClick={() => void navigate(`/pass/${detail.workout.id}/ovning`)}
       >
         + Lägg till övning
-      </button>
+      </Button>
 
       <ReorderSheet
         open={reordering}
@@ -97,15 +93,16 @@ export function WorkoutEditor({ detail }: Props) {
 interface CardProps {
   detail: WorkoutExerciseDetail;
   workoutId: string;
-  isFirst: boolean;
-  isLast: boolean;
+  /** Saknas om passet bara har en övning. */
+  onReorder: (() => void) | undefined;
   onOpenSet: (setId: string) => void;
   prs: Map<string, unknown> | undefined;
 }
 
-function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: CardProps) {
+function ExerciseCard({ detail, workoutId, onReorder, onOpenSet, prs }: CardProps) {
   const { workoutExercise: we, exercise, sets } = detail;
   const setNumbers = numberSets(sets);
+  const [daysOpen, setDaysOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(we.notes));
   const [notes, setNotes] = useState(we.notes ?? '');
@@ -129,9 +126,10 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: Ca
           <h2>{exercise?.name ?? 'Okänd övning'}</h2>
           {plan && <div className="last plan">Plan: {plan}</div>}
           {last && (
-            <div className="last">
-              Förra ({formatDate(last.workout.startedAt)}): {summarizeSets(last.sets)}
-            </div>
+            <button type="button" className="last last-btn" aria-expanded={daysOpen} onClick={() => setDaysOpen((o) => !o)}>
+              Förra ({formatDate(last.workout.startedAt)}): {summarizeSets(last.sets)}{' '}
+              <span aria-hidden="true">{daysOpen ? '▴' : '▾'}</span>
+            </button>
           )}
         </div>
         <button
@@ -145,37 +143,39 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: Ca
         </button>
       </div>
 
-      {last && (
-        <div className="compare-days" role="group" aria-label="Visa förra gången på en viss dag">
-          {weekdays.length > 1 &&
-            weekdays.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={d === weekdayOf(last.startedAt)}
-                onClick={() => void setCompareWeekday(we.id, d)}
-              >
-                {WEEKDAYS_SHORT[d]}
-              </button>
-            ))}
+      {last && daysOpen && (
+        <div className="compare-days">
+          {weekdays.length > 1 && (
+            <div className="day-choices" role="group" aria-label="Visa förra gången på en viss dag">
+              {weekdays.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={d === weekdayOf(last.startedAt)}
+                  onClick={() => void setCompareWeekday(we.id, d)}
+                >
+                  {WEEKDAYS_SHORT[d]}
+                </button>
+              ))}
+            </div>
+          )}
           <Link to={`/ovningar/${we.exerciseId}`}>Alla tillfällen ›</Link>
         </div>
       )}
 
       {toolsOpen && (
         <div className="exercise-tools">
-          <button type="button" className="btn small" disabled={isFirst} onClick={() => void moveWorkoutExercise(we.id, -1)}>
-            ↑ Upp
-          </button>
-          <button type="button" className="btn small" disabled={isLast} onClick={() => void moveWorkoutExercise(we.id, 1)}>
-            ↓ Ned
-          </button>
-          <button type="button" className="btn small" onClick={() => setNotesOpen((o) => !o)}>
+          {onReorder && (
+            <Button size="small" onClick={onReorder}>
+              ↕ Ändra ordning
+            </Button>
+          )}
+          <Button size="small" onClick={() => setNotesOpen((o) => !o)}>
             Anteckning
-          </button>
-          <button type="button" className="btn small danger" onClick={() => setConfirmRemove(true)}>
+          </Button>
+          <Button size="small" variant="danger" onClick={() => setConfirmRemove(true)}>
             Ta bort övning
-          </button>
+          </Button>
         </div>
       )}
 
@@ -206,9 +206,9 @@ function ExerciseCard({ detail, workoutId, isFirst, isLast, onOpenSet, prs }: Ca
       </div>
       {/* Nya set kopierar föregående. Oftast stämmer det och det räcker att
           bocka av – tryck på raden om något ska ändras. */}
-      <button type="button" className="btn block add-set-btn" onClick={() => void addSet(we.id)}>
+      <Button block className="add-set-btn" onClick={() => void addSet(we.id)}>
         + Set {sets.length > 0 && <span className="muted small">{exercise?.unilateral ? '(vänster och höger)' : '(kopierar föregående)'}</span>}
-      </button>
+      </Button>
 
       <Dialog
         open={confirmRemove}

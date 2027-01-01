@@ -4,6 +4,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
+import { Button } from '../components/Button';
 import { Dialog, type DialogAction } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
 import { ProgramDayLabel } from '../components/ProgramDayLabel';
@@ -52,9 +53,9 @@ export function ActiveWorkoutPage() {
         backTo="/"
         backLabel="Träna"
         right={
-          <button type="button" className="btn small primary" onClick={() => void askFinish()}>
+          <Button size="small" variant="primary" onClick={() => void askFinish()}>
             Avsluta
-          </button>
+          </Button>
         }
       />
 
@@ -82,12 +83,12 @@ export function ActiveWorkoutPage() {
       </div>
 
       <div className="stack" style={{ marginTop: 24 }}>
-        <button type="button" className="btn success big block" onClick={() => void askFinish()}>
+        <Button variant="success" size="big" block onClick={() => void askFinish()}>
           Avsluta passet
-        </button>
-        <button type="button" className="btn danger block" onClick={() => setDialog({ kind: 'delete' })}>
+        </Button>
+        <Button variant="danger" block onClick={() => setDialog({ kind: 'delete' })}>
           Ta bort passet
-        </button>
+        </Button>
       </div>
 
       <Dialog

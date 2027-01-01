@@ -6,6 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { AllWeeksButton } from '../components/AllWeeksButton';
+import { Button } from '../components/Button';
 import { Dialog, Sheet } from '../components/Overlays';
 import { PageHeader } from '../components/PageHeader';
 import { ReorderSheet } from '../components/ReorderSheet';
@@ -102,9 +103,9 @@ function DayView({ program: detail, day }: ViewProps) {
         />
 
         {!day.isRest && (
-          <button type="button" className="btn primary big block" onClick={() => void start()}>
+          <Button variant="primary" size="big" block onClick={() => void start()}>
             Starta passet
-          </button>
+          </Button>
         )}
         {doneWorkouts.length > 0 && (
           <div className="card small">
@@ -120,7 +121,7 @@ function DayView({ program: detail, day }: ViewProps) {
 
         {day.isRest && <div className="card empty">Vilodag. Lägg till en övning för att göra dagen till ett pass.</div>}
 
-        {day.exercises.map((ex, i) => (
+        {day.exercises.map((ex) => (
           <PlannedExerciseCard
             suggestions={formatGroupSuggestions(
               ex.groups,
@@ -131,19 +132,18 @@ function DayView({ program: detail, day }: ViewProps) {
             key={ex.plannedExercise.id}
             programId={program.id}
             detail={ex}
-            isFirst={i === 0}
-            isLast={i === day.exercises.length - 1}
+            onReorder={day.exercises.length > 1 ? () => setPanel('reorder') : undefined}
             onOpenGroup={setEditingGroupId}
           />
         ))}
 
-        <button
-          type="button"
-          className="btn big block"
+        <Button
+          size="big"
+          block
           onClick={() => void navigate(`/program/${program.id}/dag/${day.day.id}/ovning`)}
         >
           + Lägg till övning
-        </button>
+        </Button>
 
         <AllWeeksButton
           programId={program.id}
@@ -163,13 +163,13 @@ function DayView({ program: detail, day }: ViewProps) {
           }}
         />
         {otherDays.length > 0 && (
-          <button type="button" className="btn block" onClick={() => setPanel('copy')}>
+          <Button block onClick={() => setPanel('copy')}>
             Kopiera från en annan dag …
-          </button>
+          </Button>
         )}
-        <button type="button" className="btn block danger ghost" onClick={() => setPanel('delete')}>
+        <Button block variant="danger" ghost onClick={() => setPanel('delete')}>
           Ta bort dagen
-        </button>
+        </Button>
       </div>
 
       <ReorderSheet
@@ -247,12 +247,12 @@ interface CardProps {
   detail: PlannedExerciseDetail;
   /** Föreslagen vikt per rad, utifrån RPE och e1RM. */
   suggestions: (string | undefined)[];
-  isFirst: boolean;
-  isLast: boolean;
+  /** Saknas om dagen bara har en övning. */
+  onReorder: (() => void) | undefined;
   onOpenGroup: (groupId: string) => void;
 }
 
-function PlannedExerciseCard({ programId, detail, suggestions, isFirst, isLast, onOpenGroup }: CardProps) {
+function PlannedExerciseCard({ programId, detail, suggestions, onReorder, onOpenGroup }: CardProps) {
   const { plannedExercise: pe, exercise, groups } = detail;
   const [toolsOpen, setToolsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(pe.notes));
@@ -275,21 +275,20 @@ function PlannedExerciseCard({ programId, detail, suggestions, isFirst, isLast, 
 
       {toolsOpen && (
         <div className="exercise-tools">
-          <button type="button" className="btn small" disabled={isFirst} onClick={() => void movePlannedExercise(pe.id, -1)}>
-            ↑ Upp
-          </button>
-          <button type="button" className="btn small" disabled={isLast} onClick={() => void movePlannedExercise(pe.id, 1)}>
-            ↓ Ned
-          </button>
-          <button type="button" className="btn small" onClick={() => setNotesOpen((o) => !o)}>
+          {onReorder && (
+            <Button size="small" onClick={onReorder}>
+              ↕ Ändra ordning
+            </Button>
+          )}
+          <Button size="small" onClick={() => setNotesOpen((o) => !o)}>
             Anteckning
-          </button>
+          </Button>
           <Link className="btn small" to={`/program/${programId}/ovning/${pe.exerciseId}`}>
             Över blocket
           </Link>
-          <button type="button" className="btn small danger" onClick={() => void removePlannedExercise(pe.id)}>
+          <Button size="small" variant="danger" onClick={() => void removePlannedExercise(pe.id)}>
             Ta bort
-          </button>
+          </Button>
         </div>
       )}
 
@@ -317,9 +316,9 @@ function PlannedExerciseCard({ programId, detail, suggestions, isFirst, isLast, 
           </button>
         ))}
       </div>
-      <button type="button" className="btn block add-set-btn" onClick={() => void addSetGroup(pe.id).then(onOpenGroup)}>
+      <Button block className="add-set-btn" onClick={() => void addSetGroup(pe.id).then(onOpenGroup)}>
         + Rad (t.ex. backoff-set)
-      </button>
+      </Button>
     </section>
   );
 }

@@ -166,7 +166,7 @@ hamnar varje dag på nästa datum. Bara ett program kan vara aktivt åt gången.
    Antal set och reps kan vara ett intervall: kryssa i **Intervall** för t.ex. `3–4 × 8–10`.
    När passet startar skapas det lägre antalet set (lägg till fler med **+ Set**) och det
    lägre antalet reps föreslås.
-3. **Duplicera vecka 1 …** och välj antal kopior, till exempel 3 för ett 4-veckorsblock.
+3. **Fler val → Duplicera vecka 1 …** och välj antal kopior, till exempel 3 för ett 4-veckorsblock.
    Ändra sedan det som skiljer sig mellan veckorna.
 4. **Ändra en dag i alla veckor** visar till exempel dag 1 i vecka 1–4 under varandra. Tryck
    **Ändra i alla veckor** för att sätta `1 × 3` överallt på en gång, och använd −/+ på varje
@@ -186,10 +186,10 @@ När ett planerat pass startar fylls planen i som förslag. Under varje set visa
 var. Ändrar du vikten på toppsetet räknas backoff-seten (relativ vikt) om automatiskt, så
 länge de inte är avbockade.
 
-Ordningen på övningarna ändrar du med **↕ Ändra ordning**, både på en programdag och
+Ordningen på övningarna ändrar du med **⋯ → ↕ Ändra ordning** på en övning, både på en programdag och
 under ett pågående pass.
 
-Nästa block gör du med **Kopiera till nytt block …**. Hela programmet kopieras, och sedan
+Nästa block gör du med **Fler val → Kopiera till nytt block …**. Hela programmet kopieras, och sedan
 ändrar du det som ska vara annorlunda.
 
 ### Förra gången
@@ -199,13 +199,13 @@ Gör du samma övning flera dagar i veckan jämförs med **samma veckodag**: på
 förra onsdagen, inte gårdagens pass. Finns ingen sådan dag de senaste fyra veckorna används
 det senaste passet. Stäng av det under **Mer → Inställningar → Jämför med samma veckodag**.
 
-Gör du övningen flera dagar i veckan finns knappar för dagarna (mån, tis, ons …) på övningen.
-Tryck på en dag för att se vad du gjorde senast den dagen. Valet ändrar bara vad som visas,
+Gör du övningen flera dagar i veckan kan du trycka på raden **Förra** och välja dag (mån, tis,
+ons …). Tryck på en dag för att se vad du gjorde senast den dagen. Valet ändrar bara vad som visas,
 inte vikterna i dina set.
 
 ### En övnings alla tillfällen
 
-Tryck på **Alla tillfällen** på övningen i passet, eller öppna övningen under
+Tryck på raden **Förra** på övningen i passet och sedan **Alla tillfällen**, eller öppna övningen under
 **Mer → Övningar**. Där visas varje gång du har gjort övningen, med set, e1RM och volym.
 Filtrera på veckodag, eller tryck **Jämför** på två tillfällen för att se dem sida vid sida.
 Namn och andra val ändras med **Redigera**.
